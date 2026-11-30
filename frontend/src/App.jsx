@@ -7,12 +7,17 @@ import ZootechnicsLab from "./pages/ZootechnicsLab";
 import ZootechnicsDashboard from "./pages/ZootechnicsDashboard";
 import StockManager from "./pages/StockManager";
 import AgricultureManager from "./pages/AgricultureManager";
+import PromoLanding from "./pages/PromoLanding";
 
 export default function App() {
   return (
     <FarmProvider>
       <BrowserRouter>
         <Routes>
+          {/* Página Comercial Pública Separada */}
+          <Route path="/promo" element={<PromoLanding />} />
+
+          {/* Sistema Operativo / Administrativo */}
           <Route path="/" element={<MainLayout />}>
             <Route index element={<Navigate to="/potreros" replace />} />
 

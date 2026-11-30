@@ -1,113 +1,155 @@
-import { NavLink } from "react-router-dom";
-import { Beef, Sprout, Package, Calculator, MapPin, Gauge } from "lucide-react";
+import { NavLink, Link } from "react-router-dom";
+import {
+  Beef,
+  Sprout,
+  Package,
+  Calculator,
+  MapPin,
+  Gauge,
+  Sparkles,
+} from "lucide-react";
+import BrandLogo from "../BrandLogo";
 
 export default function Sidebar() {
   const linkStyle = ({ isActive }) => ({
     display: "flex",
     alignItems: "center",
-    gap: "0.6rem",
-    padding: "0.55rem 0.75rem",
-    borderRadius: "6px",
+    gap: "0.65rem",
+    padding: "0.6rem 0.85rem",
+    borderRadius: "8px",
     textDecoration: "none",
-    fontSize: "0.85rem",
-    fontWeight: isActive ? "600" : "500",
-    color: isActive ? "#ffffff" : "#94a3b8",
-    backgroundColor: isActive ? "#10b981" : "transparent",
-    transition: "background-color 0.15s ease, color 0.15s ease",
+    fontSize: "0.86rem",
+    fontWeight: isActive ? "700" : "500",
+    color: isActive ? "#132116" : "#c5d1c8",
+    backgroundColor: isActive ? "#e8f0ea" : "transparent",
+    transition: "all 0.16s ease",
   });
 
   const sectionTitleStyle = {
-    fontSize: "0.7rem",
+    fontSize: "0.68rem",
     textTransform: "uppercase",
-    letterSpacing: "0.05em",
-    color: "#64748b",
-    marginBottom: "0.35rem",
-    paddingLeft: "0.5rem",
-    fontWeight: "600",
+    letterSpacing: "0.08em",
+    color: "#738778",
+    marginBottom: "0.4rem",
+    paddingLeft: "0.65rem",
+    fontWeight: "700",
   };
 
   return (
     <aside
       style={{
-        width: "230px",
+        width: "248px",
         minHeight: "100vh",
-        backgroundColor: "#0b1329",
-        borderRight: "1px solid #1e293b",
-        padding: "1.25rem 0.85rem",
+        backgroundColor: "#132116",
+        borderRight: "1px solid #243e2b",
+        padding: "1.4rem 0.95rem",
         display: "flex",
         flexDirection: "column",
-        gap: "1.5rem",
+        justifyContent: "space-between",
         boxSizing: "border-box",
       }}
     >
-      <div style={{ textAlign: "center" }}>
-        <h2
-          style={{
-            fontSize: "1.15rem",
-            fontWeight: 700,
-            margin: 0,
-            color: "#f8fafc",
-          }}
+      <div style={{ display: "flex", flexDirection: "column", gap: "1.75rem" }}>
+        <div style={{ paddingLeft: "0.35rem" }}>
+          <BrandLogo variant="light" size="md" />
+        </div>
+
+        <nav
+          style={{ display: "flex", flexDirection: "column", gap: "1.35rem" }}
         >
-          Agro Gestión
-        </h2>
-        <span style={{ fontSize: "0.72rem", color: "#64748b" }}>
-          ERP Agropecuario Modular
-        </span>
+          {/* GANADERÍA */}
+          <div>
+            <div style={sectionTitleStyle}>Ganadería</div>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.25rem",
+              }}
+            >
+              <NavLink to="/potreros" style={linkStyle}>
+                <MapPin size={17} />
+                <span>Potreros y Pastoreo</span>
+              </NavLink>
+              <NavLink to="/animales" style={linkStyle}>
+                <Beef size={17} />
+                <span>Hacienda y Balanza</span>
+              </NavLink>
+              <NavLink to="/calculadoras" style={linkStyle}>
+                <Calculator size={17} />
+                <span>Modelado Zootécnico</span>
+              </NavLink>
+              <NavLink to="/laboratorio" style={linkStyle}>
+                <Gauge size={17} />
+                <span>Laboratorio Zootécnico</span>
+              </NavLink>
+            </div>
+          </div>
+
+          {/* AGRICULTURA */}
+          <div>
+            <div style={sectionTitleStyle}>Agricultura</div>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.25rem",
+              }}
+            >
+              <NavLink to="/agricultura" style={linkStyle}>
+                <Sprout size={17} />
+                <span>Lotes y Campañas</span>
+              </NavLink>
+            </div>
+          </div>
+
+          {/* ADMINISTRACIÓN */}
+          <div>
+            <div style={sectionTitleStyle}>Administración</div>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.25rem",
+              }}
+            >
+              <NavLink to="/stock" style={linkStyle}>
+                <Package size={17} />
+                <span>Galpón e Insumos</span>
+              </NavLink>
+            </div>
+          </div>
+        </nav>
       </div>
 
-      <nav style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
-        {/* GANADERÍA */}
-        <div>
-          <div style={sectionTitleStyle}>Ganadería</div>
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}
-          >
-            <NavLink to="/potreros" style={linkStyle}>
-              <MapPin size={17} />
-              <span>Potreros y Pastoreo</span>
-            </NavLink>
-            <NavLink to="/animales" style={linkStyle}>
-              <Beef size={17} />
-              <span>Hacienda y Balanza</span>
-            </NavLink>
-            <NavLink to="/calculadoras" style={linkStyle}>
-              <Calculator size={17} />
-              <span>Modelado Zootécnico</span>
-            </NavLink>
-            <NavLink to="/laboratorio" style={linkStyle}>
-              <Gauge size={17} />
-              <span>Laboratorio Zootécnico</span>
-            </NavLink>
-          </div>
-        </div>
-
-        {/* AGRICULTURA */}
-        <div>
-          <div style={sectionTitleStyle}>Agricultura</div>
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}
-          >
-            <NavLink to="/agricultura" style={linkStyle}>
-              <Sprout size={17} />
-              <span>Lotes y Campañas</span>
-            </NavLink>
-          </div>
-        </div>
-
-        {/* ADMINISTRACIÓN */}
-        <div>
-          <div style={sectionTitleStyle}>Administración</div>
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}
-          >
-            <NavLink to="/stock" style={linkStyle}>
-              <Package size={17} />
-              <span>Galpón e Insumos</span>
-            </NavLink>
-          </div>
-        </div>
-      </nav>
+      {/* Acceso rápido a la página comercial /promo */}
+      <div
+        style={{
+          paddingTop: "1rem",
+          borderTop: "1px solid #243e2b",
+        }}
+      >
+        <Link
+          to="/promo"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "0.45rem",
+            padding: "0.55rem 0.75rem",
+            borderRadius: "8px",
+            backgroundColor: "#1a2e1f",
+            border: "1px solid #2d4c35",
+            color: "#d4a373",
+            textDecoration: "none",
+            fontSize: "0.78rem",
+            fontWeight: 600,
+          }}
+        >
+          <Sparkles size={14} />
+          <span>Ver Página Comercial</span>
+        </Link>
+      </div>
     </aside>
   );
 }
