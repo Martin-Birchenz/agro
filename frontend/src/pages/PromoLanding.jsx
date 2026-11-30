@@ -22,6 +22,9 @@ import {
   Mail,
   Phone,
   Globe,
+  Mic,
+  Bot,
+  Sparkles,
 } from "lucide-react";
 import BrandLogo from "../components/BrandLogo";
 
@@ -63,28 +66,28 @@ export default function PromoLanding() {
       a: "El sistema organiza el campo en tres áreas conectadas: Ganadería (potreros, hacienda y pesajes con cálculo automático de GDPV), Agricultura (lotes, campañas y labores) y Administración (galpón de insumos). Cada movimiento o labor actualiza los indicadores y descuenta el stock en tiempo real.",
     },
     {
-      q: "¿Qué necesito para comenzar a utilizarlo?",
+      q: "¿Cómo funciona el Chatbot IA en WhatsApp?",
+      a: "Es una extensión opcional que vincula tu número de WhatsApp con tu base de datos de Agro Gestión. Podés escribirle o mandarle un audio desde el tractor o la manga para consultar stock, pedir la ganancia diaria de una caravana o registrar una fumigación sin tener que abrir el navegador.",
+    },
+    {
+      q: "¿Qué necesito para comenzar a utilizar el sistema?",
       a: "Solo una computadora, tablet o teléfono con navegador web y conexión a internet. No requiere instalar programas pesados ni comprar balanzas electrónicas o bastones RFID desde el primer día: podés cargar pesajes y labores de forma manual y ágil.",
     },
     {
       q: "¿Puedo acceder desde el celular en el lote o la manga?",
-      a: "Sí. Toda la interfaz es 100% adaptable a pantallas móviles, permitiéndote consultar stock, formular raciones con las calculadoras zootécnicas o registrar movimientos directamente desde el campo.",
+      a: "Sí. Toda la interfaz web es 100% adaptable a pantallas móviles, permitiéndote consultar stock, formular raciones con las calculadoras zootécnicas o registrar movimientos directamente desde el campo.",
     },
     {
       q: "¿Cómo se implementa y si tengo varios campos?",
       a: "Configuramos tu entorno independiente con tus establecimientos, potreros, lotes agrícolas e inventario inicial. Si sos asesor agronómico, veterinario o administrás múltiples campos, podés alternar entre establecimientos desde un mismo panel con un clic.",
     },
     {
-      q: "¿Se puede sumar automatización de manga o WhatsApp más adelante?",
-      a: "Sí. El núcleo web funciona completo por sí solo, y cuando tu operación lo requiera podés acoplar el Asistente IA por WhatsApp para consultas/registros por chat o el Kit Hardware IoT (balanza + lector RFID 134.2 kHz con modo offline).",
+      q: "¿Se puede sumar automatización de manga con balanza más adelante?",
+      a: "Sí. El núcleo web funciona completo por sí solo, y cuando tu operación lo requiera podés acoplar el Kit Hardware IoT (balanza electrónica + lector RFID 134.2 kHz con guardado sin internet y sincronización automática por Wi-Fi).",
     },
     {
       q: "¿Qué soporte ofrecen y cuál es el costo?",
-      a: "Brindamos acompañamiento directo en la puesta en marcha, capacitación inicial y soporte técnico continuo por WhatsApp. Los planes se adaptan a la escala del establecimiento (productor individual o asesor multi-campo). Solicitá una demostración y te pasamos una propuesta a medida.",
-    },
-    {
-      q: "¿Puedo solicitar una demostración personalizada antes de contratar?",
-      a: "Por supuesto. Hacemos una reunión breve en vivo donde te mostramos el sistema funcionando con casos reales de tu actividad (cría, invernada, agricultura o ciclo mixto) y respondemos todas tus dudas.",
+      a: "Brindamos acompañamiento directo en la puesta en marcha, capacitación inicial y soporte técnico continuo por WhatsApp. Los planes se adaptan a la escala del establecimiento (productor individual, asesor multi-campo y extensiones IA). Solicitá una demostración y te pasamos una propuesta a medida.",
     },
   ];
 
@@ -142,6 +145,12 @@ export default function PromoLanding() {
               style={{ color: "inherit", textDecoration: "none" }}
             >
               Módulos
+            </a>
+            <a
+              href="#chatbot-ia"
+              style={{ color: "inherit", textDecoration: "none" }}
+            >
+              Asistente WhatsApp
             </a>
             <a
               href="#experiencia"
@@ -227,7 +236,7 @@ export default function PromoLanding() {
                 backgroundColor: "#356844",
               }}
             />
-            <span>SOFTWARE AGROPECUARIO MODULAR • MB SOFTWARE</span>
+            <span>SOFTWARE AGROPECUARIO + IA WHATSAPP • MB SOFTWARE</span>
           </div>
 
           <h1
@@ -259,8 +268,8 @@ export default function PromoLanding() {
           >
             Dejá atrás las libretas de manga y los Excel desarticulados.
             Centralizá el seguimiento de hacienda (GDPV), campañas agrícolas,
-            stock de galpón y 16 calculadoras zootécnicas en una plataforma
-            clara y lista para usar desde el celular o la PC.
+            stock de galpón y 16 calculadoras zootécnicas, con opción de operar
+            todo conversando con tu Asistente IA en WhatsApp.
           </p>
 
           <div
@@ -335,8 +344,8 @@ export default function PromoLanding() {
                 gap: "0.35rem",
               }}
             >
-              <CheckCircle2 size={16} color="#356844" /> Funciona sin balanza
-              electrónica
+              <CheckCircle2 size={16} color="#356844" /> Opcional Chatbot IA en
+              WhatsApp
             </span>
             <span
               style={{
@@ -1132,6 +1141,349 @@ export default function PromoLanding() {
         </div>
       </section>
 
+      {/* ================= NUEVA SECCIÓN DESTACADA: CHATBOT IA EN WHATSAPP ================= */}
+      <section
+        id="chatbot-ia"
+        style={{
+          maxWidth: "1140px",
+          margin: "0 auto",
+          padding: "4.5rem 1.5rem 1.5rem",
+        }}
+      >
+        <div
+          style={{
+            backgroundColor: "#132116",
+            borderRadius: "22px",
+            padding: "2.75rem 2rem",
+            border: "1px solid #243e2b",
+            boxShadow: "0 24px 48px -12px rgba(19, 33, 22, 0.25)",
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+            gap: "2.5rem",
+            alignItems: "center",
+            color: "#f6f5f0",
+          }}
+        >
+          {/* Columna Izquierda: Propuesta de Valor del Chatbot */}
+          <div>
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.45rem",
+                padding: "0.35rem 0.85rem",
+                borderRadius: "999px",
+                backgroundColor: "#1a2e1f",
+                border: "1px solid #356844",
+                color: "#8fb99a",
+                fontSize: "0.75rem",
+                fontWeight: 700,
+                marginBottom: "1rem",
+              }}
+            >
+              <Sparkles size={14} color="#c87d32" />
+              <span>EXTENSIÓN INTELIGENTE OPCIONAL • WHATSAPP IA</span>
+            </div>
+
+            <h2
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: "clamp(2rem, 3.6vw, 2.75rem)",
+                fontWeight: 400,
+                color: "#f6f5f0",
+                margin: "0 0 0.85rem 0",
+                lineHeight: 1.1,
+              }}
+            >
+              Tu campo también responde por{" "}
+              <span style={{ fontStyle: "italic", color: "#68b07d" }}>
+                WhatsApp
+              </span>
+            </h2>
+
+            <p
+              style={{
+                color: "#c5d1c8",
+                fontSize: "0.96rem",
+                lineHeight: 1.6,
+                margin: "0 0 1.5rem 0",
+              }}
+            >
+              Si el cliente lo desea, integramos un Asistente con Inteligencia
+              Artificial conectado directamente a su base de datos. Operá desde
+              el tractor, la camioneta o la manga sin abrir aplicaciones ni
+              formularios:
+            </p>
+
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.85rem",
+                marginBottom: "1.75rem",
+              }}
+            >
+              {[
+                {
+                  title: "Consulta rápida de hacienda:",
+                  desc: "Pesajes, ganancias diarias (GDPV) y ubicación por caravana o potrero.",
+                },
+                {
+                  title: "Control de galpón e insumos:",
+                  desc: "Stock disponible, alertas de faltantes y registro de consumos por voz o texto.",
+                },
+                {
+                  title: "Registro de labores y movimientos:",
+                  desc: "Carga ágil de fumigaciones, siembras o mudanzas de potrero desde el campo.",
+                },
+                {
+                  title: "Simulación zootécnica y económica:",
+                  desc: "Cálculo inmediato de raciones, franjas de pastoreo y márgenes brutos.",
+                },
+                {
+                  title: "Alertas sanitarias y climáticas:",
+                  desc: "Avisos de vencimiento de carencias veterinarias y demanda de agua por estrés térmico.",
+                },
+              ].map((feat, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    display: "flex",
+                    gap: "0.65rem",
+                    alignItems: "flex-start",
+                  }}
+                >
+                  <CheckCircle2
+                    size={18}
+                    color="#68b07d"
+                    style={{ flexShrink: 0, marginTop: "3px" }}
+                  />
+                  <div
+                    style={{
+                      fontSize: "0.9rem",
+                      lineHeight: 1.45,
+                      color: "#dce6df",
+                    }}
+                  >
+                    <strong style={{ color: "#ffffff" }}>{feat.title}</strong>{" "}
+                    {feat.desc}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <a
+              href={buildWhatsAppUrl(
+                "Hola Martín, me interesa conocer cómo funciona el Chatbot IA de WhatsApp integrado con Agro Gestión.",
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="promo-btn-amber"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.55rem",
+                padding: "0.8rem 1.35rem",
+                borderRadius: "10px",
+                fontWeight: 700,
+                fontSize: "0.92rem",
+                textDecoration: "none",
+              }}
+            >
+              <MessageSquare size={18} />
+              <span>Consultar por el Asistente WhatsApp</span>
+            </a>
+          </div>
+
+          {/* Columna Derecha: Mockup Realista de Chat de WhatsApp */}
+          <div
+            style={{
+              backgroundColor: "#efeae2",
+              borderRadius: "18px",
+              overflow: "hidden",
+              border: "3px solid #243e2b",
+              boxShadow: "0 20px 35px rgba(0,0,0,0.35)",
+              color: "#18221b",
+            }}
+          >
+            {/* Header estilo WhatsApp */}
+            <div
+              style={{
+                backgroundColor: "#1a2e1f",
+                color: "#f6f5f0",
+                padding: "0.85rem 1.1rem",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.65rem",
+                }}
+              >
+                <div
+                  style={{
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "50%",
+                    backgroundColor: "#356844",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Bot size={20} color="#ffffff" />
+                </div>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: "0.92rem" }}>
+                    Agro Gestión IA
+                  </div>
+                  <div style={{ fontSize: "0.72rem", color: "#8fb99a" }}>
+                    En línea • Conectado a El Ombú
+                  </div>
+                </div>
+              </div>
+              <span
+                style={{
+                  fontSize: "0.68rem",
+                  backgroundColor: "#243e2b",
+                  padding: "0.2rem 0.5rem",
+                  borderRadius: "4px",
+                  color: "#c5d1c8",
+                }}
+              >
+                Bot Oficial
+              </span>
+            </div>
+
+            {/* Burbujas de conversación */}
+            <div
+              style={{
+                padding: "1.15rem",
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.8rem",
+                fontSize: "0.84rem",
+              }}
+            >
+              {/* Mensaje Usuario 1 */}
+              <div
+                style={{
+                  alignSelf: "flex-end",
+                  backgroundColor: "#dcf8c6",
+                  padding: "0.65rem 0.85rem",
+                  borderRadius: "12px 12px 2px 12px",
+                  maxWidth: "85%",
+                  boxShadow: "0 1px 2px rgba(0,0,0,0.08)",
+                }}
+              >
+                ¿Cómo viene la caravana 982000412345678 y cuánto glifosato queda
+                en el galpón?
+                <div
+                  style={{
+                    fontSize: "0.66rem",
+                    color: "#5a665d",
+                    textAlign: "right",
+                    marginTop: "2px",
+                  }}
+                >
+                  10:14 ✓✓
+                </div>
+              </div>
+
+              {/* Respuesta Bot 1 */}
+              <div
+                style={{
+                  alignSelf: "flex-start",
+                  backgroundColor: "#ffffff",
+                  padding: "0.75rem 0.9rem",
+                  borderRadius: "12px 12px 12px 2px",
+                  maxWidth: "90%",
+                  boxShadow: "0 1px 2px rgba(0,0,0,0.08)",
+                  lineHeight: 1.45,
+                }}
+              >
+                <div
+                  style={{
+                    fontWeight: 700,
+                    color: "#132116",
+                    marginBottom: "0.25rem",
+                  }}
+                >
+                  🐄 Caravana 982000412345678
+                </div>
+                • Potrero: <strong>El Bajo</strong>
+                <br />• Último peso: <strong>286.5 kg</strong> (GDPV:{" "}
+                <strong>890 g/día</strong>)
+                <br />• Estimado a faena: <strong>60 días</strong>
+                <div
+                  style={{
+                    fontWeight: 700,
+                    color: "#132116",
+                    marginTop: "0.45rem",
+                    marginBottom: "0.15rem",
+                  }}
+                >
+                  📦 Galpón de Insumos
+                </div>
+                • Glifosato 66%: <strong>650 litros disponibles</strong>.
+                <div
+                  style={{
+                    fontSize: "0.66rem",
+                    color: "#5a665d",
+                    textAlign: "right",
+                    marginTop: "2px",
+                  }}
+                >
+                  10:14
+                </div>
+              </div>
+
+              {/* Mensaje Usuario 2 (Audio/Texto desde tractor) */}
+              <div
+                style={{
+                  alignSelf: "flex-end",
+                  backgroundColor: "#dcf8c6",
+                  padding: "0.65rem 0.85rem",
+                  borderRadius: "12px 12px 2px 12px",
+                  maxWidth: "85%",
+                  boxShadow: "0 1px 2px rgba(0,0,0,0.08)",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.45rem",
+                }}
+              >
+                <Mic size={15} color="#356844" />
+                <span>
+                  “Anotá pulverización en Lote 1 con 2 L/ha de Glifosato”
+                </span>
+              </div>
+
+              {/* Respuesta Bot 2 */}
+              <div
+                style={{
+                  alignSelf: "flex-start",
+                  backgroundColor: "#ffffff",
+                  padding: "0.65rem 0.85rem",
+                  borderRadius: "12px 12px 12px 2px",
+                  maxWidth: "90%",
+                  boxShadow: "0 1px 2px rgba(0,0,0,0.08)",
+                  lineHeight: 1.4,
+                }}
+              >
+                ✅ <strong>Labor registrada en Lote 1 (75 ha).</strong>
+                <br />
+                Se descontaron <strong>150 L</strong> del galpón (Nuevo saldo:
+                500 L) y se actualizó el Margen Bruto.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ================= E. BENEFICIOS CONCRETOS ================= */}
       <section
         style={{
@@ -1195,7 +1547,7 @@ export default function PromoLanding() {
             {
               icon: Smartphone,
               title: "Acceso centralizado",
-              desc: "Toda la información del establecimiento disponible desde cualquier lugar.",
+              desc: "Toda la información del establecimiento disponible desde la web o WhatsApp.",
             },
           ].map((ben, idx) => {
             const Icon = ben.icon;
@@ -1653,7 +2005,7 @@ export default function PromoLanding() {
                 margin: "0 0 0.5rem 0",
               }}
             >
-              Opcional: Asistente IA en WhatsApp
+              Opcional: Chatbot IA en WhatsApp
             </h3>
             <p
               style={{
@@ -1853,8 +2205,8 @@ export default function PromoLanding() {
               }}
             >
               Coordiná una demostración en vivo sin compromiso o escribinos
-              directo por WhatsApp. Te mostramos cómo adaptar Agro Gestión a tu
-              esquema productivo.
+              directo por WhatsApp. Te mostramos cómo adaptar Agro Gestión (y su
+              Asistente IA) a tu esquema productivo.
             </p>
 
             <a
@@ -2283,6 +2635,12 @@ export default function PromoLanding() {
                 style={{ color: "#a3bfb0", textDecoration: "none" }}
               >
                 Módulos y Funcionalidades
+              </a>
+              <a
+                href="#chatbot-ia"
+                style={{ color: "#a3bfb0", textDecoration: "none" }}
+              >
+                Asistente IA en WhatsApp
               </a>
               <a
                 href="#faq"
