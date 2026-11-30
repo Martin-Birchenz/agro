@@ -21,7 +21,6 @@ import {
   ExternalLink,
   Mail,
   Phone,
-  Instagram,
   Globe,
 } from "lucide-react";
 import BrandLogo from "../components/BrandLogo";
@@ -2221,7 +2220,21 @@ export default function PromoLanding() {
                   gap: "0.5rem",
                 }}
               >
-                <Instagram size={15} color="#68b07d" /> @birchenz_martin_
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#68b07d"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                </svg>
+                @birchenz_martin_
               </a>
               <a
                 href="https://mbsoftware.com.ar"
