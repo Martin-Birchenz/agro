@@ -70,6 +70,16 @@
 | 39 | Consumo de 10 kg MS por EV y día para estimar días de pastoreo | Mismo criterio que la franja diaria existente | Coeficiente editable por establecimiento |
 | 40 | Lotes agrícolas y potreros siguen en tablas separadas; ambos se dibujan en el mismo mapa | Unificarlos cambia agricultura sin beneficio inmediato | Unificar si aparecen rotaciones agrícola-ganaderas |
 
+## Decisiones de la Fase 6
+
+| # | Decisión | Motivo | Revisable |
+| --- | --- | --- | --- |
+| 41 | Proyección por cohortes mensuales con decimales, no animal por animal | Rápida, explicable y suficiente para planificar | — |
+| 42 | Curvas de crecimiento de referencia editables por copia | Dan un punto de partida sin pedir datos; cada campo las ajusta | Cargar curvas por zona (INTA) o con mediciones satelitales |
+| 43 | La demanda forrajera sale del escenario principal de la proyección | Una sola fuente: cambiar el rodeo cambia la cadena forrajera | — |
+| 44 | Los excedentes de forraje no se acumulan para el mes siguiente | Criterio conservador: el pasto que no se come se pierde o se reserva | Modelar diferimiento en pie |
+| 45 | El historial real de la proyección incluye solo la hacienda por lotes | La hacienda con caravana no tiene historial de altas y bajas | Llevar altas y bajas de la hacienda caravaneada al libro de hacienda |
+
 ## Pendientes conocidos
 
 - Pantalla de administración de usuarios y establecimientos.

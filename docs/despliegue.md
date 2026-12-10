@@ -115,3 +115,18 @@ Se despliega después de la Fase 0 (o junto con ella):
    - ubicá el campo con «Ir a» (latitud y longitud) y tocá «Guardar vista»;
    - dibujá los potreros existentes desde «Sin dibujar» en el panel lateral.
 
+## Fase 6 — Cadena forrajera y proyección del rodeo
+
+1. `npm run migrate` aplica `009_forage_projection`. Agrega:
+   - las curvas de crecimiento, con 8 curvas de referencia;
+   - la curva de cada potrero;
+   - las reservas planificadas;
+   - los escenarios de proyección.
+
+   No modifica datos existentes y tiene reversión.
+2. Para que la cadena forrajera tenga oferta:
+   - cada potrero necesita un **recurso forrajero** (Potreros → Editar datos);
+   - para contar las reservas del galpón, cada alimento necesita su **% de materia seca**.
+3. Las curvas de referencia son orientativas (región pampeana húmeda). Cada
+   campo puede copiarlas y ajustarlas con sus mediciones.
+

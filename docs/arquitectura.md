@@ -231,6 +231,54 @@ anular un traslado corrige el historial solo.
   rotación como cumplida. Si después se anula ese traslado, la rotación vuelve
   a quedar pendiente.
 
+## Proyección del rodeo (Fase 6)
+
+`projection.service.js` simula mes a mes, desde el stock real de hoy (lotes y
+hacienda con caravana). Trabaja con cohortes: grupo de stock, sexo, edad,
+cabezas, meses que faltan para parir y meses que faltan para vender. Las cabezas
+se llevan con decimales y se redondean al mostrar.
+
+**Stock inicial.** Cada categoría se convierte en una cohorte.
+
+- Vacas preñadas: paren en la próxima temporada (servicio + 9 meses), repartidas en los meses de servicio.
+- Vacas servidas: se les aplica la preñez del escenario.
+- Vacas vacías: van a CUT si el escenario vende las vacías.
+- Edades supuestas: vaquillonas, 15 o 27 meses; crías al pie, 3 meses; recría, 8 o 18 meses.
+- El engorde actual se vende en el plazo indicado en el escenario.
+
+**Cada mes**, en este orden:
+
+1. Envejecimiento y mortandad. Las tasas anuales se convierten a mensuales; la de los terneros se reparte hasta el destete.
+2. Pariciones: 50 % machos y 50 % hembras.
+3. Destete. Los machos pasan a recría. Las hembras pasan a reposición hasta cubrir el cupo anual (vacas × % de reposición); el resto va a recría.
+4. Inicio del servicio. Se recalcula el cupo de reposición. Si faltan toros para la relación indicada, se compran.
+5. Fin del servicio. Entran las vacas sin preñar y las vaquillonas con la edad de servicio.
+   - Preñadas = entoradas × % preñez × (1 − pérdidas).
+   - Un % de las preñadas pasa a CUT y se vende al destetar su ternero.
+   - Las vacías se venden en el plazo indicado (o siguen como vacas).
+6. Ventas por edad (recría de machos y de hembras no retenidas) o por plazo (CUT, vacías, engorde).
+7. Compras y ventas adicionales del escenario.
+
+Los EV del rodeo proyectado usan los coeficientes de las categorías de
+referencia (vaca 1,0; CUT 0,85; reposición 0,75; recría 0,65; engorde 0,8;
+toro 1,3; las crías van incluidas en la vaca).
+
+La pantalla distingue lo real de lo estimado: el historial real es la
+reconstrucción mensual del Resumen (solo lotes) y la proyección arranca en «Hoy».
+
+## Cadena forrajera (Fase 6)
+
+| Dato | Cálculo |
+| --- | --- |
+| Oferta de un potrero | tasa de crecimiento del mes (kg MS/ha/día) × días × superficie × eficiencia de cosecha |
+| Curva del potrero | La asignada o, si no tiene, la de referencia de su recurso forrajero. Sin recurso, el potrero no suma oferta y se avisa |
+| Demanda | EV del rodeo proyectado (escenario principal u otro elegido) × 10 kg MS × días; el mes actual usa el stock de hoy |
+| Reservas | Galpón hoy (alimento en kg o tn con % MS) más reservas planificadas en su mes |
+| Balance | Oferta − demanda. Los déficits se cubren con las reservas mientras alcancen; los excedentes no pasan al mes siguiente |
+
+Las parcelas y los corrales no suman oferta: la parcela es parte de su potrero
+y el corral no tiene pasto.
+
 ## Fechas
 
 Las columnas `DATE` (fecha prevista, vencimiento) se leen como texto
