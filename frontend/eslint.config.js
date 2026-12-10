@@ -17,5 +17,11 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // La carga de datos al montar (fetch en useEffect) es el patrón de todo
+      // el proyecto; se deja como advertencia hasta migrar a una capa de datos
+      // (p. ej. TanStack Query) en una fase posterior.
+      'react-hooks/set-state-in-effect': 'warn',
+    },
   },
 ])

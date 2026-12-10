@@ -1,46 +1,59 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   getAnimalFiche,
   getCategories,
   registerAnimalManual,
+  voidWeighing,
 } from "../services/weighing.service";
 import { getPaddocksList } from "../services/paddock.service";
-import { downloadPesajesCsvUrl } from "../services/report.service";
+import { downloadWeighingsCsv } from "../services/report.service";
+import { useFarm } from "../context/FarmContext";
 import ManualWeighingModal from "../components/ManualWeighingModal";
-import { UserPlus, X, CheckCircle2, Download, Scale } from "lucide-react";
+import Notice from "../components/ui/Notice";
+import { UserPlus, X, Download, Scale, Ban } from "lucide-react";
+
+const EMPTY_FORM = {
+  rfidTag: "",
+  visualTag: "",
+  categoryId: "",
+  paddockId: "",
+  sex: "MACHO",
+  initialWeight: 200,
+  targetSaleWeight: 340,
+  targetGdpv: 0.85,
+};
 
 export default function AnimalFiche() {
-  const [rfidTag, setRfidTag] = useState("982000555666777");
+  const { activeFarm, canWrite } = useFarm();
+  const farmId = activeFarm?.id;
+
+  const [rfidTag, setRfidTag] = useState("");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [successMsg, setSuccessMsg] = useState(null);
 
   // Estados del modal de alta de animal
   const [showModal, setShowModal] = useState(false);
   const [categories, setCategories] = useState([]);
   const [paddocks, setPaddocks] = useState([]);
   const [modalLoading, setModalLoading] = useState(false);
-  const [successMsg, setSuccessMsg] = useState(null);
+  const [modalError, setModalError] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
 
   // Estado del modal de pesaje manual
   const [showWeighingModal, setShowWeighingModal] = useState(false);
 
-  const [form, setForm] = useState({
-    rfidTag: "",
-    visualTag: "",
-    categoryId: 1,
-    paddockId: 1,
-    initialWeight: 200,
-    targetSaleWeight: 340,
-    targetGdpv: 0.85,
-  });
-
   const fetchFiche = async (tag) => {
+    const clean = tag.trim();
+    if (!/^\d{15}$/.test(clean)) {
+      setError("Ingresá una caravana RFID de 15 dígitos.");
+      return;
+    }
     try {
       setLoading(true);
       setError(null);
-      const result = await getAnimalFiche(tag);
-      setData(result);
+      setData(await getAnimalFiche(clean));
     } catch (err) {
       setError(err.message);
       setData(null);
@@ -49,47 +62,42 @@ export default function AnimalFiche() {
     }
   };
 
-  useEffect(() => {
-    fetchFiche(rfidTag);
-  }, []);
-
   const openRegisterModal = async () => {
     try {
-      const [cats, pads] = await Promise.all([
-        getCategories(),
-        getPaddocksList(),
-      ]);
+      setModalError(null);
+      const [cats, pads] = await Promise.all([getCategories(), getPaddocksList(farmId)]);
       setCategories(cats || []);
       setPaddocks(pads || []);
-      if (cats && cats.length > 0)
-        setForm((prev) => ({ ...prev, categoryId: cats[0].id }));
-      if (pads && pads.length > 0)
-        setForm((prev) => ({ ...prev, paddockId: pads[0].id }));
+      setForm({ ...EMPTY_FORM, categoryId: cats?.[0]?.id ?? "" });
       setShowModal(true);
     } catch (err) {
-      alert("Error al cargar datos auxiliares: " + err.message);
+      setError(`No se pudieron cargar categorías y potreros: ${err.message}`);
     }
   };
 
   const handleRegisterAnimal = async (e) => {
     e.preventDefault();
     setModalLoading(true);
+    setModalError(null);
     try {
+      const tag = form.rfidTag.trim();
       await registerAnimalManual({
-        rfidTag: form.rfidTag.trim(),
+        farmId,
+        rfidTag: tag,
         visualTag: form.visualTag.trim() || null,
         categoryId: Number(form.categoryId),
-        paddockId: Number(form.paddockId),
+        paddockId: form.paddockId ? Number(form.paddockId) : null,
+        sex: form.sex,
         initialWeight: Number(form.initialWeight),
         targetSaleWeight: Number(form.targetSaleWeight),
         targetGdpv: Number(form.targetGdpv),
       });
       setShowModal(false);
-      setSuccessMsg(`Animal ${form.rfidTag} registrado con éxito.`);
-      setRfidTag(form.rfidTag.trim());
-      fetchFiche(form.rfidTag.trim());
+      setSuccessMsg(`Animal ${tag} registrado con éxito.`);
+      setRfidTag(tag);
+      fetchFiche(tag);
     } catch (err) {
-      alert("Error al registrar animal: " + err.message);
+      setModalError(err.message);
     } finally {
       setModalLoading(false);
     }
@@ -101,6 +109,28 @@ export default function AnimalFiche() {
     );
     setRfidTag(weighingResult.rfidTag);
     fetchFiche(weighingResult.rfidTag);
+  };
+
+  const handleVoid = async (weighing) => {
+    const reason = window.prompt(
+      `Motivo para anular el pesaje de ${weighing.weight} kg (queda en el historial, pero deja de usarse en los cálculos):`,
+    );
+    if (!reason || reason.trim().length < 3) return;
+    try {
+      await voidWeighing(weighing.id, reason.trim());
+      setSuccessMsg(`Pesaje de ${weighing.weight} kg anulado.`);
+      fetchFiche(data.trazabilidad.rfidTag);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleExport = async () => {
+    try {
+      await downloadWeighingsCsv(farmId);
+    } catch (err) {
+      setError(err.message);
+    }
   };
 
   return (
@@ -129,6 +159,8 @@ export default function AnimalFiche() {
             type="text"
             value={rfidTag}
             onChange={(e) => setRfidTag(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && fetchFiche(rfidTag)}
+            inputMode="numeric"
             placeholder="Caravana RFID (15 dígitos)"
             style={{
               padding: "0.5rem 1rem",
@@ -152,6 +184,8 @@ export default function AnimalFiche() {
           >
             Consultar
           </button>
+          {canWrite && (
+          <>
           <button
             onClick={() => setShowWeighingModal(true)}
             style={{
@@ -186,29 +220,21 @@ export default function AnimalFiche() {
           >
             <UserPlus size={16} /> + Registrar Animal
           </button>
+          </>
+          )}
         </div>
       </div>
 
-      {successMsg && (
-        <div
-          className="card"
-          style={{
-            backgroundColor: "var(--agro-green-soft)",
-            color: "var(--agro-green-dark)",
-            display: "flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            marginBottom: "1rem",
-          }}
-        >
-          <CheckCircle2 size={18} /> {successMsg}
-        </div>
-      )}
-
+      <Notice type="success" onClose={() => setSuccessMsg(null)}>
+        {successMsg}
+      </Notice>
+      <Notice type="error" onClose={() => setError(null)}>
+        {error}
+      </Notice>
       {loading && <div className="card">Cargando ficha zootécnica...</div>}
-      {error && (
-        <div className="card" style={{ color: "#dc2626" }}>
-          Error: {error}
+      {!data && !loading && !error && (
+        <div className="card" style={{ color: "var(--text-muted)" }}>
+          Ingresá una caravana RFID y presioná «Consultar» para ver su ficha.
         </div>
       )}
 
@@ -222,7 +248,13 @@ export default function AnimalFiche() {
               </div>
               <div className="metric-sub">
                 {data.trazabilidad.categoria} ({data.trazabilidad.sexo})
+                {data.trazabilidad.potrero ? ` · ${data.trazabilidad.potrero}` : " · Sin potrero"}
               </div>
+              {data.trazabilidad.requiereRevision && (
+                <span className="badge badge-amber" style={{ marginTop: "0.4rem" }}>
+                  Alta automática por balanza: revisar categoría
+                </span>
+              )}
             </div>
 
             <div className="metric-card">
@@ -274,25 +306,9 @@ export default function AnimalFiche() {
               <h3 style={{ fontSize: "1.1rem", fontWeight: 600 }}>
                 Serie Histórica de Balanza
               </h3>
-              <a
-                href={downloadPesajesCsvUrl()}
-                download
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.4rem",
-                  backgroundColor: "var(--bg-card)",
-                  border: "1px solid var(--border-color)",
-                  padding: "0.4rem 0.8rem",
-                  borderRadius: "6px",
-                  fontSize: "0.85rem",
-                  color: "var(--text-main)",
-                  textDecoration: "none",
-                  fontWeight: 600,
-                }}
-              >
+              <button type="button" className="btn btn-secondary btn-sm" onClick={handleExport}>
                 <Download size={16} /> Exportar CSV (Excel)
-              </a>
+              </button>
             </div>
             <div className="table-responsive">
               <table>
@@ -305,38 +321,91 @@ export default function AnimalFiche() {
                     <th>Ganancia (kg)</th>
                     <th>GDPV Real (g/día)</th>
                     <th>Δ Brecha (g/día)</th>
+                    <th>Estado</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.pesajesHistoricos.map((p) => (
-                    <tr key={p.id}>
+                    <tr key={p.id} className={p.is_voided ? "row-muted" : ""}>
                       <td style={{ fontFamily: "monospace" }}>
                         {p.client_transaction_id}
                       </td>
-                      <td>{new Date(p.weighed_at).toLocaleDateString()}</td>
+                      <td>{new Date(p.weighed_at).toLocaleString("es-AR")}</td>
                       <td>
                         <strong>{p.weight} kg</strong>
                       </td>
                       <td>{p.days_elapsed ?? "-"}</td>
-                      <td>{p.weight_gain ? `+${p.weight_gain} kg` : "-"}</td>
                       <td>
-                        {p.gdpv_real ? (
+                        {p.weight_gain !== null
+                          ? `${p.weight_gain > 0 ? "+" : ""}${p.weight_gain} kg`
+                          : "-"}
+                      </td>
+                      <td>
+                        {p.gdpv_real !== null && !p.is_voided ? (
                           <span className="badge badge-green">
                             {p.gdpv_real} g/d
                           </span>
                         ) : (
                           <span style={{ color: "var(--text-muted)" }}>
-                            Base inicial
+                            {p.is_voided ? "—" : "Base inicial"}
                           </span>
                         )}
                       </td>
                       <td>{p.gdpv_gap !== null ? `${p.gdpv_gap} g/d` : "-"}</td>
+                      <td style={{ textDecoration: "none" }}>
+                        {p.is_voided ? (
+                          <span className="badge badge-red" title={p.voided_reason ?? ""}>
+                            Anulado
+                          </span>
+                        ) : canWrite ? (
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm"
+                            onClick={() => handleVoid(p)}
+                            title="Anular pesaje"
+                          >
+                            <Ban size={13} /> Anular
+                          </button>
+                        ) : (
+                          <span className="badge badge-green">Válido</span>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </div>
+
+          {data.movimientos?.length > 0 && (
+            <div className="card">
+              <h3 style={{ fontSize: "1.1rem", fontWeight: 600, marginBottom: "1rem" }}>
+                Movimientos entre potreros
+              </h3>
+              <div className="table-responsive">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Fecha</th>
+                      <th>Origen</th>
+                      <th>Destino</th>
+                      <th>Nota</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.movimientos.map((m) => (
+                      <tr key={m.id}>
+                        <td>{new Date(m.moved_at).toLocaleString("es-AR")}</td>
+                        <td>{m.from_paddock ?? "Ingreso"}</td>
+                        <td>{m.to_paddock ?? "Egreso"}</td>
+                        <td>{m.notes ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </>
       )}
 
@@ -394,6 +463,7 @@ export default function AnimalFiche() {
               onSubmit={handleRegisterAnimal}
               style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
             >
+              <Notice type="error">{modalError}</Notice>
               <div>
                 <label className="metric-label">
                   Caravana RFID (15 dígitos)
@@ -484,11 +554,30 @@ export default function AnimalFiche() {
                       marginTop: "0.25rem",
                     }}
                   >
+                    <option value="">Sin asignar</option>
                     {paddocks.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
                       </option>
                     ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="metric-label">Sexo</label>
+                  <select
+                    value={form.sex}
+                    onChange={(e) => setForm({ ...form, sex: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "0.5rem",
+                      borderRadius: "4px",
+                      border: "1px solid var(--border-color)",
+                      marginTop: "0.25rem",
+                    }}
+                  >
+                    <option value="MACHO">Macho</option>
+                    <option value="HEMBRA">Hembra</option>
                   </select>
                 </div>
               </div>
@@ -584,11 +673,14 @@ export default function AnimalFiche() {
       )}
 
       {/* Modal de Carga de Pesajes */}
-      <ManualWeighingModal
-        isOpen={showWeighingModal}
-        onClose={() => setShowWeighingModal(false)}
-        onSuccess={handleWeighingSuccess}
-      />
+      {showWeighingModal && (
+        <ManualWeighingModal
+          isOpen
+          defaultRfid={data?.trazabilidad.rfidTag ?? rfidTag}
+          onClose={() => setShowWeighingModal(false)}
+          onSuccess={handleWeighingSuccess}
+        />
+      )}
     </div>
   );
 }

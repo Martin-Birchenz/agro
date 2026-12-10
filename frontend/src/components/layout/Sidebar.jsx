@@ -5,7 +5,6 @@ import {
   Package,
   Calculator,
   MapPin,
-  Gauge,
   Sparkles,
 } from "lucide-react";
 import BrandLogo from "../BrandLogo";
@@ -77,11 +76,7 @@ export default function Sidebar() {
               </NavLink>
               <NavLink to="/calculadoras" style={linkStyle}>
                 <Calculator size={17} />
-                <span>Modelado Zootécnico</span>
-              </NavLink>
-              <NavLink to="/laboratorio" style={linkStyle}>
-                <Gauge size={17} />
-                <span>Laboratorio Zootécnico</span>
+                <span>Calculadoras Zootécnicas</span>
               </NavLink>
             </div>
           </div>

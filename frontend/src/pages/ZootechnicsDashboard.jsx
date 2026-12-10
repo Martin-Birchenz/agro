@@ -4,18 +4,14 @@ import {
   calculateGrazingStrip,
   calculateWaterBalance,
   calculateAntiparasiticDosing,
-  calculateBodyCondition,
   calculateBuySellMargin,
 } from "../services/zootechnics.service";
 import {
-  Calculator,
   Wheat,
   Layers,
   Droplets,
   ShieldAlert,
-  Activity,
   DollarSign,
-  CheckCircle2,
   AlertCircle,
 } from "lucide-react";
 
