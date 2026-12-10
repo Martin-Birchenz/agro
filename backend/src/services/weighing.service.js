@@ -11,6 +11,7 @@ import {
   assessWeighingPlausibility,
 } from "./zootechnics.service.js";
 import { DomainError } from "../middlewares/error.middleware.js";
+import { insertEventRow } from "./event.service.js";
 
 const EMPTY_METRICS = {
   daysElapsed: null,
@@ -204,6 +205,25 @@ class WeighingService {
         });
       }
 
+      if (summary.processed > 0) {
+        await insertEventRow(
+          connection,
+          device.farmId,
+          "PESAJE",
+          new Date().toISOString(),
+          {
+            quantity: summary.processed,
+            description: `Sincronización de balanza ${device.code}: ${summary.processed} pesaje(s)`,
+            details: {
+              deviceCode: device.code,
+              flaggedImplausible: summary.flaggedImplausible,
+              weighingIds: summary.records.map((r) => r.id),
+            },
+          },
+          { source: "BALANZA" },
+        );
+      }
+
       await connection.commit();
       return summary;
     } catch (error) {
@@ -239,6 +259,21 @@ class WeighingService {
       if (result.status === "duplicate") {
         throw new DomainError("Ese pesaje ya está registrado (misma caravana, fecha y peso)", 409);
       }
+      await insertEventRow(
+        connection,
+        animal.farm_id,
+        "PESAJE",
+        weighedAt,
+        {
+          animal_id: animal.id,
+          paddock_id: animal.paddock_id ?? null,
+          quantity: 1,
+          value_numeric: weightKg,
+          value_unit: "kg",
+          details: { weighingId: result.id, ...(result.issue ? { confirmedWarning: result.issue } : {}) },
+        },
+        { userId },
+      );
 
       await connection.commit();
       const m = result.metrics;

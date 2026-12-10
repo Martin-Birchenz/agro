@@ -1,10 +1,12 @@
-# Despliegue de la Fase 0 — Fundaciones
+# Despliegue
+
+## Fase 0 — Fundaciones
 
 Esta versión agrega login obligatorio y cambia cómo se identifican los
 establecimientos. **No es compatible con la versión anterior**: backend,
 frontend y firmware de la balanza se actualizan juntos.
 
-## Cambios que rompen compatibilidad
+### Cambios que rompen compatibilidad
 
 | Área | Antes | Ahora |
 | --- | --- | --- |
@@ -18,7 +20,7 @@ frontend y firmware de la balanza se actualizan juntos.
 | `GET /api/weighings/animal/:rfid` | Duplicado de `/fiche/:rfid` | Eliminado (usar `/fiche/:rfid`) |
 | `GET /api/admin/farms?clientId=` | Cualquier cliente | Solo los establecimientos del usuario (el parámetro se ignora) |
 
-## Pasos
+### Pasos
 
 1. **Respaldo.** Exportar la base de Aiven (`mysqldump`) y guardar el archivo.
 2. **Ensayo.** Restaurar ese respaldo en una base de prueba y correr
@@ -46,9 +48,22 @@ frontend y firmware de la balanza se actualizan juntos.
    recalcula la GDPV del resto.
 8. **Frontend.** Desplegar en Vercel con `VITE_API_URL` apuntando a la API.
 
-## Reversión
+### Reversión
 
 `npm run migrate -- down` revierte una migración por vez (003 → 002 → 001).
 Las tablas nuevas se eliminan, por lo que se pierden los usuarios, los
 movimientos y las anulaciones cargados después de migrar. Ante dudas,
 restaurar el respaldo del paso 1.
+
+## Fase 1 — Rodeo por lotes y actividad diaria
+
+Se despliega después de la Fase 0 (o junto con ella):
+
+1. `npm run migrate` aplica `004_herd_groups_events`: categorías ampliadas,
+   lotes, bitácora, libro de hacienda y adjuntos. Los traslados ya registrados
+   pasan a la bitácora y se elimina `animal_movements`.
+2. Definir `STORAGE_DIR` en un disco persistente para las fotos y archivos.
+   Si el hosting no tiene disco persistente, implementar antes el driver S3/R2
+   (ver `backend/src/services/storage.service.js`).
+3. Crear los lotes de cada establecimiento y cargar su hacienda inicial con un
+   evento de **Recuento** por categoría (queda como punto de partida del stock).

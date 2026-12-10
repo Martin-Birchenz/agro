@@ -17,6 +17,17 @@
 | 11 | Precios de granos del margen bruto en `config/marketPrices.js` | Antes estaban dentro del controlador | Tabla editable por establecimiento |
 | 12 | Gestión de usuarios por línea de comandos | Alcanza para la puesta en marcha; la pantalla de usuarios va con la Fase 1 | Fase 1 |
 
+## Decisiones de la Fase 1
+
+| # | Decisión | Motivo | Revisable |
+| --- | --- | --- | --- |
+| 13 | El stock de hacienda se calcula desde un libro de movimientos generado por eventos | Trazabilidad completa y base para la proyección del rodeo (Fase 6) | — |
+| 14 | La hacienda caravaneada no suma al stock de los lotes | Evita contar dos veces; integrar animales individuales a un lote queda pendiente | Fase 4 (feedlot) |
+| 15 | `animal_movements` (Fase 0, sin desplegar) se reemplaza por eventos `CAMBIO_POTRERO` | Una sola fuente de traslados | — |
+| 16 | EV de crías al pie = 0 | Su consumo está incluido en "Vaca lactancia" (1,40 EV) | Coeficientes editables por el usuario |
+| 17 | Adjuntos en disco local (`STORAGE_DIR`) | No se definió proveedor de almacenamiento | Driver S3/R2 antes de producción si el hosting tiene disco efímero |
+| 18 | El menú lateral pasa a panel desplegable en celulares | La carga diaria se hace desde el campo | — |
+
 ## Pendientes conocidos
 
 - Pantalla de administración de usuarios y establecimientos.
@@ -25,3 +36,6 @@
 - Las calculadoras de `/calculadoras` muestran 5 de los 14 módulos que expone la API.
 - Estilos inline en las pantallas existentes: migrar progresivamente a las clases de `main.css`.
 - La página comercial (`/promo`) no se modificó.
+- Edición de un evento ya cargado (hoy se anula y se vuelve a cargar).
+- Carga sin conexión desde el celular (cola local y sincronización).
+- Driver de almacenamiento S3/R2 para los adjuntos.

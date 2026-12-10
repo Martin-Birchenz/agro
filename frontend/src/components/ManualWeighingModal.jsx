@@ -1,16 +1,8 @@
 import { useState } from "react";
 import { registerManualWeighing } from "../services/weighing.service";
 import Notice from "./ui/Notice";
+import { localDateTimeValue } from "../utils/format";
 import { Scale, CheckCircle2, X } from "lucide-react";
-
-/**
- * Fecha y hora LOCAL en el formato de <input type="datetime-local">.
- * (toISOString() devuelve UTC: usarlo acá corría los pesajes 3 horas.)
- */
-function localDateTimeValue(date = new Date()) {
-  const offsetMs = date.getTimezoneOffset() * 60000;
-  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
-}
 
 export default function ManualWeighingModal({ isOpen, onClose, onSuccess, defaultRfid = "" }) {
   const [rfidTag, setRfidTag] = useState(defaultRfid);
