@@ -80,6 +80,16 @@ export default function DailyActivity() {
     load();
   }, [load]);
 
+  // Al enviarse lo cargado sin conexión, la bitácora se actualiza sola
+  useEffect(() => {
+    const refresh = () => {
+      setMessage(null);
+      load();
+    };
+    window.addEventListener("agro:synced", refresh);
+    return () => window.removeEventListener("agro:synced", refresh);
+  }, [load]);
+
   useEffect(() => {
     if (farmId) getGroups(farmId).then(setGroups).catch(() => setGroups([]));
   }, [farmId]);
@@ -277,9 +287,13 @@ export default function DailyActivity() {
         <EventFormModal
           farmId={farmId}
           onClose={() => setShowForm(false)}
-          onCreated={() => {
-            setMessage("Evento registrado.");
-            load();
+          onCreated={(created) => {
+            setMessage(
+              created?.queued
+                ? `Sin conexión: el registro quedó guardado en este equipo y se envía solo cuando vuelva la señal.${created.droppedFiles ? " Los adjuntos no se guardaron: sumalos cuando tengas señal." : ""}`
+                : "Evento registrado.",
+            );
+            if (!created?.queued) load();
           }}
         />
       )}

@@ -5,10 +5,11 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "@geoman-io/leaflet-geoman-free";
 import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
-import { Crosshair, Droplets, Fence, History, LandPlot, Map as MapIcon, Pencil, Route, Save, Spline, Sprout, Trash2, X } from "lucide-react";
+import { Crosshair, Droplets, FileUp, Fence, History, LandPlot, Map as MapIcon, Pencil, Route, Save, Spline, Sprout, Trash2, X } from "lucide-react";
 import { useFarm } from "../context/FarmContext";
 import { getFarmMap, saveFarmView, setPlotGeometry, createFeature, updateFeature, deleteFeature, updatePaddock } from "../services/map.service";
 import PaddockFormModal from "../components/PaddockFormModal";
+import KmlImportModal from "../components/KmlImportModal";
 import Modal from "../components/ui/Modal";
 import Notice from "../components/ui/Notice";
 import { occupantsText, FEATURE_LABELS, FEATURE_STYLE, GRAZING_STATUS, PADDOCK_TYPE_LABELS, PLOT_COLOR, RESOURCE_LABELS } from "../constants/grazing";
@@ -416,6 +417,9 @@ export default function FarmMap() {
         </div>
         {canWrite && (
           <div className="chip-group">
+            <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => setModal({ type: "kml" })}>
+              <FileUp size={14} /> Importar KML/KMZ
+            </button>
             {["paddock", "parcel", "point", "line"].map((key) => {
               const Icon = TOOLS[key].icon;
               return (
@@ -578,6 +582,19 @@ export default function FarmMap() {
           onClose={() => setModal(null)}
           onSaved={() => {
             setMessage(modal.paddock ? "Potrero actualizado." : "Potrero creado.");
+            load();
+          }}
+        />
+      )}
+      {modal?.type === "kml" && (
+        <KmlImportModal
+          farmId={farmId}
+          paddocks={data?.paddocks ?? []}
+          onClose={() => setModal(null)}
+          onImported={(result, geometries) => {
+            setMessage(`Importación lista: ${result.created} ${result.created === 1 ? "potrero nuevo" : "potreros nuevos"} y ${result.updated} ${result.updated === 1 ? "dibujado" : "dibujados"}.`);
+            const bounds = geometryBounds(geometries);
+            if (bounds) mapRef.current?.fitBounds(bounds, { padding: [30, 30], maxZoom: 16 });
             load();
           }}
         />

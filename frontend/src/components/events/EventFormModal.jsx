@@ -154,7 +154,14 @@ export default function EventFormModal({ farmId, initial = {}, onClose, onCreate
     setError(null);
     let created = null;
     try {
-      created = await createEvent(buildPayload());
+      const payload = buildPayload();
+      created = await createEvent(payload, { label: EVENT_TYPES[payload.eventType]?.label });
+      if (created.queued) {
+        // Sin señal: queda en el teléfono. Los adjuntos necesitan conexión.
+        onCreated?.({ ...created, droppedFiles: files.length });
+        onClose();
+        return;
+      }
       if (files.length > 0) await uploadAttachments(created.id, files);
       onCreated?.(created);
       onClose();

@@ -16,10 +16,13 @@ import {
   ClipboardList,
   ListChecks,
   Users,
+  ShieldCheck,
 } from "lucide-react";
 import BrandLogo from "../BrandLogo";
+import { useAuth } from "../../context/AuthContext";
 
 export default function Sidebar({ open = false, onNavigate }) {
+  const { manageableClients } = useAuth();
   const linkStyle = ({ isActive }) => ({
     display: "flex",
     alignItems: "center",
@@ -181,6 +184,12 @@ export default function Sidebar({ open = false, onNavigate }) {
                 <Package size={17} />
                 <span>Galpón e Insumos</span>
               </NavLink>
+              {manageableClients.length > 0 && (
+                <NavLink to="/equipo" style={linkStyle}>
+                  <ShieldCheck size={17} />
+                  <span>Equipo y permisos</span>
+                </NavLink>
+              )}
             </div>
           </div>
         </nav>

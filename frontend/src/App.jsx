@@ -25,6 +25,10 @@ const FarmMap = lazy(() => import("./pages/FarmMap"));
 const Grazing = lazy(() => import("./pages/Grazing"));
 const ForageChain = lazy(() => import("./pages/ForageChain"));
 const HerdProjection = lazy(() => import("./pages/HerdProjection"));
+const Team = lazy(() => import("./pages/Team"));
+const Account = lazy(() => import("./pages/Account"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 
 const pageFallback = <div className="card">Cargando…</div>;
 
@@ -37,6 +41,8 @@ export default function App() {
             {/* Públicas */}
             <Route path="/promo" element={<Suspense fallback={pageFallback}><PromoLanding /></Suspense>} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/recuperar" element={<Suspense fallback={pageFallback}><ForgotPassword /></Suspense>} />
+            <Route path="/restablecer" element={<Suspense fallback={pageFallback}><ResetPassword /></Suspense>} />
 
             {/* Sistema (requiere sesión) */}
             <Route
@@ -64,6 +70,8 @@ export default function App() {
               <Route path="pastoreo" element={<Suspense fallback={pageFallback}><Grazing /></Suspense>} />
               <Route path="forraje" element={<Suspense fallback={pageFallback}><ForageChain /></Suspense>} />
               <Route path="proyeccion" element={<Suspense fallback={pageFallback}><HerdProjection /></Suspense>} />
+              <Route path="equipo" element={<Suspense fallback={pageFallback}><Team /></Suspense>} />
+              <Route path="cuenta" element={<Suspense fallback={pageFallback}><Account /></Suspense>} />
               <Route path="alimentacion" element={<Suspense fallback={pageFallback}><Feeding /></Suspense>} />
               <Route path="produccion" element={<Suspense fallback={pageFallback}><Production /></Suspense>} />
               <Route path="animales" element={<AnimalFiche />} />
