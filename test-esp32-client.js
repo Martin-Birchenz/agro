@@ -1,5 +1,12 @@
-const SERVER_URL = "http://localhost:3000/api/weighings/batch-sync";
-const DEVICE_ID = "BALANZA-MANGA-ESP32-01";
+// Simulador del firmware de la balanza ESP32.
+// El dispositivo debe estar registrado (npm run device:create en backend/)
+// y enviar su clave en la cabecera X-Device-Key.
+//
+//   DEVICE_KEY=xxxx node test-esp32-client.js
+const SERVER_URL =
+  process.env.SERVER_URL || "http://localhost:3000/api/weighings/batch-sync";
+const DEVICE_ID = process.env.DEVICE_ID || "BALANZA-MANGA-ESP32-01";
+const DEVICE_KEY = process.env.DEVICE_KEY;
 
 // 1. Simulación de los registros almacenados en la Flash NVS
 const fakeNvsFlash = [
@@ -35,7 +42,10 @@ async function simularCicloESP32() {
     console.log(`[HTTP] Transmitiendo lote hacia: ${SERVER_URL}...`);
     const res = await fetch(SERVER_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(DEVICE_KEY ? { "X-Device-Key": DEVICE_KEY } : {}),
+      },
       body: JSON.stringify(payload),
     });
 

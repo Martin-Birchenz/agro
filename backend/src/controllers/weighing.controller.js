@@ -1,18 +1,14 @@
 import weighingService from "../services/weighing.service.js";
-import { manualWeighingSchema } from "../schemas/manualWeighing.schema.js";
-import { processManualWeighing } from "../services/manualWeighing.service.js";
+import { manualWeighingSchema, voidWeighingSchema } from "../schemas/manualWeighing.schema.js";
+import { assertEntityAccess } from "../services/access.service.js";
+import { READ, WRITE } from "../config/auth.js";
 import { sendSuccess } from "../middlewares/response.middleware.js";
 
 class WeighingController {
   async syncBatch(req, res, next) {
     try {
-      const result = await weighingService.processBatchSync(req.body);
-      return sendSuccess(
-        res,
-        result,
-        "Lote sincronizado e integrado con éxito",
-        201,
-      );
+      const result = await weighingService.processBatchSync(req.body, req.device);
+      return sendSuccess(res, result, "Lote sincronizado e integrado con éxito", 201);
     } catch (error) {
       next(error);
     }
@@ -21,17 +17,9 @@ class WeighingController {
   async getByRfid(req, res, next) {
     try {
       const { rfidTag } = req.params;
+      await assertEntityAccess(req, "animalByRfid", rfidTag, READ);
       const data = await weighingService.getAnimalFiche(rfidTag);
-
-      if (!data) {
-        return res.status(404).json({
-          success: false,
-          message: `Animal con caravana ${rfidTag} no encontrado`,
-          timestamp: new Date().toISOString(),
-        });
-      }
-
-      return sendSuccess(res, data, "Ficha zootécnica obtenida con éxito", 200);
+      return sendSuccess(res, data, "Ficha zootécnica obtenida con éxito");
     } catch (error) {
       next(error);
     }
@@ -39,14 +27,32 @@ class WeighingController {
 
   async createManual(req, res, next) {
     try {
-      const validatedData = manualWeighingSchema.parse(req.body);
-      const result = await processManualWeighing(validatedData);
+      const data = manualWeighingSchema.parse(req.body);
+      await assertEntityAccess(req, "animalByRfid", data.rfidTag, WRITE).catch((error) => {
+        if (error.statusCode === 404) {
+          error.message = `No existe un animal con caravana ${data.rfidTag}. Registralo primero desde "Registrar animal".`;
+        }
+        throw error;
+      });
+      const result = await weighingService.processManualWeighing(data, req.user.id);
       return sendSuccess(
         res,
         result,
         "Pesaje manual registrado y métricas zootécnicas calculadas con éxito",
         201,
       );
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async voidWeighing(req, res, next) {
+    try {
+      const weighingId = Number(req.params.id);
+      const { reason } = voidWeighingSchema.parse(req.body);
+      await assertEntityAccess(req, "weighing", weighingId, WRITE);
+      const result = await weighingService.voidWeighing(weighingId, reason, req.user.id);
+      return sendSuccess(res, result, "Pesaje anulado");
     } catch (error) {
       next(error);
     }

@@ -1,9 +1,11 @@
 import { z } from "zod";
 
 export const createFarmSchema = z.object({
-  clientId: z.number().int().positive("ID de cliente inválido"),
+  // Opcional si el usuario es propietario de un único cliente
+  clientId: z.number().int().positive("ID de cliente inválido").optional(),
   name: z
     .string()
+    .trim()
     .min(2, "El nombre debe tener al menos 2 caracteres")
     .max(120),
   location: z.string().max(150).optional(),
@@ -13,20 +15,23 @@ export const createFarmSchema = z.object({
     .default(0),
 });
 
+export const STOCK_CATEGORIES = [
+  "SEMILLA",
+  "FERTILIZANTE",
+  "FITOSANITARIO",
+  "VETERINARIA",
+  "COMBUSTIBLE",
+  "RACION",
+];
+
 export const createStockItemSchema = z.object({
   farmId: z.number().int().positive("ID de establecimiento inválido"),
   name: z
     .string()
+    .trim()
     .min(2, "El nombre debe tener al menos 2 caracteres")
     .max(120),
-  category: z.enum([
-    "SEMILLA",
-    "FERTILIZANTE",
-    "FITOSANITARIO",
-    "VETERINARIA",
-    "COMBUSTIBLE",
-    "RACION",
-  ]),
+  category: z.enum(STOCK_CATEGORIES),
   unitOfMeasure: z.string().min(1).max(20), // 'kg', 'lt', 'dosis', 'bolsa'
   currentQuantity: z
     .number()
@@ -37,6 +42,9 @@ export const createStockItemSchema = z.object({
 });
 
 export const adjustStockSchema = z.object({
-  deltaQuantity: z.number(), // Puede ser positivo (ingreso) o negativo (consumo)
-  reason: z.string().max(255).optional(),
+  deltaQuantity: z
+    .number()
+    .refine((v) => v !== 0, "La cantidad a ajustar no puede ser cero"),
+  movementType: z.enum(["INGRESO", "CONSUMO", "AJUSTE"]).optional(),
+  reason: z.string().trim().max(255).optional(),
 });

@@ -1,10 +1,13 @@
 import reportRepository from "../repositories/report.repository.js";
 import { sendSuccess } from "../middlewares/response.middleware.js";
+import { assertFarmAccess } from "../services/access.service.js";
+import { READ } from "../config/auth.js";
 
 class ReportController {
   async getHerdSummary(req, res, next) {
     try {
-      const summary = await reportRepository.getHerdSummary();
+      const { farmId } = await assertFarmAccess(req, req.query.farmId, READ);
+      const summary = await reportRepository.getHerdSummary(farmId);
       return sendSuccess(
         res,
         summary,
@@ -18,8 +21,10 @@ class ReportController {
 
   async exportCsv(req, res, next) {
     try {
+      const { farmId } = await assertFarmAccess(req, req.query.farmId, READ);
       const { paddockId } = req.query;
       const data = await reportRepository.getHistoricalDataForExport(
+        farmId,
         paddockId ? Number(paddockId) : null,
       );
 

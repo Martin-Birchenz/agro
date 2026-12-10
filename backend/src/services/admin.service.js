@@ -1,14 +1,7 @@
 import pool from "../config/db.js";
+import { DomainError } from "../middlewares/error.middleware.js";
 
 // --- ESTABLECIMIENTOS (FARMS) ---
-export const getFarmsByClient = async (clientId) => {
-  const [rows] = await pool.query(
-    "SELECT id, client_id, name, location, total_surface_ha, created_at FROM farms WHERE client_id = ? ORDER BY name ASC",
-    [clientId],
-  );
-  return rows;
-};
-
 export const createFarm = async (data) => {
   const [result] = await pool.query(
     "INSERT INTO farms (client_id, name, location, total_surface_ha) VALUES (?, ?, ?, ?)",
@@ -32,62 +25,112 @@ export const getStockByFarm = async (farmId, category = null) => {
   return rows;
 };
 
-export const createStockItem = async (data) => {
-  const [result] = await pool.query(
-    `INSERT INTO stock_items 
-     (farm_id, name, category, unit_of_measure, current_quantity, min_quantity_alert, cost_per_unit_usd) 
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [
-      data.farmId,
-      data.name,
-      data.category,
-      data.unitOfMeasure,
-      data.currentQuantity,
-      data.minQuantityAlert,
-      data.costPerUnitUsd,
-    ],
-  );
-  return { id: result.insertId, ...data };
-};
-
-export const adjustStockQuantity = async (stockItemId, deltaQuantity) => {
+export const createStockItem = async (data, userId = null) => {
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
-
-    const [items] = await connection.query(
-      "SELECT current_quantity, name, unit_of_measure FROM stock_items WHERE id = ? FOR UPDATE",
-      [stockItemId],
+    const [result] = await connection.query(
+      `INSERT INTO stock_items
+       (farm_id, name, category, unit_of_measure, current_quantity, min_quantity_alert, cost_per_unit_usd)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        data.farmId,
+        data.name,
+        data.category,
+        data.unitOfMeasure,
+        data.currentQuantity,
+        data.minQuantityAlert,
+        data.costPerUnitUsd,
+      ],
     );
-
-    if (items.length === 0) {
-      throw new Error("Insumo no encontrado");
-    }
-
-    const item = items[0];
-    const newQuantity = Number(item.current_quantity) + Number(deltaQuantity);
-
-    if (newQuantity < 0) {
-      throw new Error(
-        `Stock insuficiente para ${item.name}. Actual: ${item.current_quantity} ${item.unit_of_measure}`,
-      );
-    }
-
     await connection.query(
-      "UPDATE stock_items SET current_quantity = ? WHERE id = ?",
-      [newQuantity, stockItemId],
+      `INSERT INTO stock_movements (stock_item_id, movement_type, quantity_delta, quantity_after, reason, created_by)
+       VALUES (?, 'SALDO_INICIAL', ?, ?, 'Alta del insumo', ?)`,
+      [result.insertId, data.currentQuantity, data.currentQuantity, userId],
     );
-
     await connection.commit();
-    return {
-      stockItemId,
-      previousQuantity: item.current_quantity,
-      newQuantity,
-    };
+    return { id: result.insertId, ...data };
   } catch (error) {
     await connection.rollback();
     throw error;
   } finally {
     connection.release();
   }
+};
+
+/**
+ * Registra un movimiento de stock dentro de una transacción ya abierta.
+ * Bloquea la fila, valida que no quede negativo y deja asiento en el libro.
+ */
+export const applyStockMovement = async (
+  connection,
+  { stockItemId, delta, movementType, reason = null, laborId = null, userId = null },
+) => {
+  const [items] = await connection.query(
+    "SELECT current_quantity, name, unit_of_measure FROM stock_items WHERE id = ? FOR UPDATE",
+    [stockItemId],
+  );
+  if (items.length === 0) {
+    throw new DomainError(`Insumo ID ${stockItemId} no encontrado`, 404);
+  }
+
+  const item = items[0];
+  const newQuantity = Number((Number(item.current_quantity) + Number(delta)).toFixed(2));
+  if (newQuantity < 0) {
+    throw new DomainError(
+      `Stock insuficiente de "${item.name}". Disponible: ${item.current_quantity} ${item.unit_of_measure}, requerido: ${Math.abs(delta)}`,
+      422,
+    );
+  }
+
+  await connection.query("UPDATE stock_items SET current_quantity = ? WHERE id = ?", [
+    newQuantity,
+    stockItemId,
+  ]);
+  await connection.query(
+    `INSERT INTO stock_movements (stock_item_id, movement_type, quantity_delta, quantity_after, reason, labor_id, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [stockItemId, movementType, delta, newQuantity, reason, laborId, userId],
+  );
+
+  return { previousQuantity: Number(item.current_quantity), newQuantity };
+};
+
+export const adjustStockQuantity = async (
+  stockItemId,
+  deltaQuantity,
+  { movementType = "AJUSTE", reason = null, userId = null } = {},
+) => {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const result = await applyStockMovement(connection, {
+      stockItemId,
+      delta: deltaQuantity,
+      movementType,
+      reason,
+      userId,
+    });
+    await connection.commit();
+    return { stockItemId, ...result };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+};
+
+export const getStockMovements = async (stockItemId, limit = 100) => {
+  const [rows] = await pool.query(
+    `SELECT m.id, m.movement_type, m.quantity_delta, m.quantity_after, m.reason,
+            m.labor_id, m.created_at, u.full_name AS created_by_name
+     FROM stock_movements m
+     LEFT JOIN users u ON u.id = m.created_by
+     WHERE m.stock_item_id = ?
+     ORDER BY m.created_at DESC, m.id DESC
+     LIMIT ?`,
+    [stockItemId, limit],
+  );
+  return rows;
 };
