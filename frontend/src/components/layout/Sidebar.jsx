@@ -7,6 +7,8 @@ import {
   MapPin,
   Sparkles,
   CalendarDays,
+  ClipboardList,
+  ListChecks,
   Users,
 } from "lucide-react";
 import BrandLogo from "../BrandLogo";
@@ -60,9 +62,9 @@ export default function Sidebar({ open = false, onNavigate }) {
         <nav
           style={{ display: "flex", flexDirection: "column", gap: "1.35rem" }}
         >
-          {/* GANADERÍA */}
+          {/* SEGUIMIENTO */}
           <div>
-            <div style={sectionTitleStyle}>Ganadería</div>
+            <div style={sectionTitleStyle}>Seguimiento</div>
             <div
               style={{
                 display: "flex",
@@ -74,6 +76,27 @@ export default function Sidebar({ open = false, onNavigate }) {
                 <CalendarDays size={17} />
                 <span>Actividad Diaria</span>
               </NavLink>
+              <NavLink to="/recorridas" style={linkStyle}>
+                <ClipboardList size={17} />
+                <span>Recorridas</span>
+              </NavLink>
+              <NavLink to="/tareas" style={linkStyle}>
+                <ListChecks size={17} />
+                <span>Tareas</span>
+              </NavLink>
+            </div>
+          </div>
+
+          {/* GANADERÍA */}
+          <div>
+            <div style={sectionTitleStyle}>Ganadería</div>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.25rem",
+              }}
+            >
               <NavLink to="/rodeo" style={linkStyle}>
                 <Users size={17} />
                 <span>Rodeo y Lotes</span>

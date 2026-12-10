@@ -7,6 +7,9 @@ import LoginPage from "./pages/LoginPage";
 import PaddockManager from "./pages/PaddockManager";
 import HerdGroups from "./pages/HerdGroups";
 import DailyActivity from "./pages/DailyActivity";
+import Visits from "./pages/Visits";
+import VisitEditor from "./pages/VisitEditor";
+import Tasks from "./pages/Tasks";
 import AnimalFiche from "./pages/AnimalFiche";
 import ZootechnicsDashboard from "./pages/ZootechnicsDashboard";
 import StockManager from "./pages/StockManager";
@@ -34,8 +37,14 @@ export default function App() {
             >
               <Route index element={<Navigate to="/potreros" replace />} />
 
-              {/* Ganadería */}
+              {/* Seguimiento */}
               <Route path="actividad" element={<DailyActivity />} />
+              <Route path="recorridas" element={<Visits />} />
+              <Route path="recorridas/nueva" element={<VisitEditor key="nueva" />} />
+              <Route path="recorridas/:id" element={<VisitEditor />} />
+              <Route path="tareas" element={<Tasks />} />
+
+              {/* Ganadería */}
               <Route path="rodeo" element={<HerdGroups />} />
               <Route path="potreros" element={<PaddockManager />} />
               <Route path="animales" element={<AnimalFiche />} />
