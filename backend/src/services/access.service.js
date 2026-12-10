@@ -86,6 +86,9 @@ const OWNER_LOOKUPS = {
              JOIN agricultural_plots p ON p.id = c.plot_id WHERE c.id = ?`,
   weighing: `SELECT a.farm_id FROM weighings w
              JOIN animals a ON a.id = w.animal_id WHERE w.id = ?`,
+  herdGroup: "SELECT farm_id FROM herd_groups WHERE id = ?",
+  event: "SELECT farm_id FROM events WHERE id = ?",
+  attachment: "SELECT farm_id FROM event_attachments WHERE id = ?",
 };
 
 const ENTITY_LABEL = {
@@ -96,6 +99,9 @@ const ENTITY_LABEL = {
   plot: "Lote",
   campaign: "Campaña",
   weighing: "Pesaje",
+  herdGroup: "Lote",
+  event: "Evento",
+  attachment: "Adjunto",
 };
 
 /** Resuelve el establecimiento dueño de una entidad y verifica acceso. */

@@ -29,6 +29,17 @@ export const errorHandler = (err, req, res, next) => {
   }
 
   // Colisión de idempotencia o duplicidad nativa en MySQL
+  // Archivos adjuntos fuera de límite (multer)
+  if (err.name === "MulterError") {
+    const message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "El archivo supera el máximo de 10 MB"
+        : err.code === "LIMIT_FILE_COUNT" || err.code === "LIMIT_UNEXPECTED_FILE"
+          ? "Se pueden adjuntar hasta 5 archivos por vez"
+          : "No se pudo procesar el archivo adjunto";
+    return res.status(413).json({ success: false, message, timestamp: new Date().toISOString() });
+  }
+
   // JSON mal formado en el body
   if (err.type === "entity.parse.failed") {
     return res.status(400).json({

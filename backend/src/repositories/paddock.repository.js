@@ -45,26 +45,6 @@ class PaddockRepository {
     return result.insertId;
   }
 
-  /** Entradas y salidas de hacienda del potrero, más recientes primero. */
-  async getMovements(paddockId, limit = 200) {
-    const [rows] = await pool.query(
-      `SELECT m.id, m.moved_at, m.notes, a.rfid_tag,
-              m.from_paddock_id, pf.name AS from_paddock,
-              m.to_paddock_id, pt.name AS to_paddock,
-              CASE WHEN m.to_paddock_id = ? THEN 'ENTRADA' ELSE 'SALIDA' END AS direction,
-              u.full_name AS created_by_name
-       FROM animal_movements m
-       JOIN animals a ON a.id = m.animal_id
-       LEFT JOIN paddocks pf ON pf.id = m.from_paddock_id
-       LEFT JOIN paddocks pt ON pt.id = m.to_paddock_id
-       LEFT JOIN users u ON u.id = m.created_by
-       WHERE m.to_paddock_id = ? OR m.from_paddock_id = ?
-       ORDER BY m.moved_at DESC, m.id DESC
-       LIMIT ?`,
-      [paddockId, paddockId, paddockId, limit],
-    );
-    return rows;
-  }
 }
 
 export default new PaddockRepository();

@@ -9,6 +9,7 @@ import animalRoutes from "./routes/animal.routes.js";
 import reportRoutes from "./routes/report.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import agricultureRoutes from "./routes/agriculture.routes.js";
+import { herdRouter, eventRouter, attachmentRouter } from "./routes/event.routes.js";
 import { requireAuth } from "./middlewares/auth.middleware.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 
@@ -48,6 +49,9 @@ app.use("/api/animals", requireAuth, animalRoutes);
 app.use("/api/reports", requireAuth, reportRoutes);
 app.use("/api/admin", requireAuth, adminRoutes);
 app.use("/api/agriculture", requireAuth, agricultureRoutes);
+app.use("/api/herd", requireAuth, herdRouter);
+app.use("/api/events", requireAuth, eventRouter);
+app.use("/api/attachments", requireAuth, attachmentRouter);
 
 app.use(errorHandler);
 
