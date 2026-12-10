@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { FarmProvider } from "./context/FarmContext";
@@ -5,11 +6,23 @@ import RequireAuth from "./components/auth/RequireAuth";
 import MainLayout from "./components/layout/MainLayout";
 import LoginPage from "./pages/LoginPage";
 import PaddockManager from "./pages/PaddockManager";
+import HerdGroups from "./pages/HerdGroups";
+import DailyActivity from "./pages/DailyActivity";
+import Visits from "./pages/Visits";
+import VisitEditor from "./pages/VisitEditor";
+import Tasks from "./pages/Tasks";
 import AnimalFiche from "./pages/AnimalFiche";
 import ZootechnicsDashboard from "./pages/ZootechnicsDashboard";
 import StockManager from "./pages/StockManager";
 import AgricultureManager from "./pages/AgricultureManager";
-import PromoLanding from "./pages/PromoLanding";
+
+// Páginas pesadas (gráficos, página comercial) se cargan bajo demanda
+const FarmSummary = lazy(() => import("./pages/FarmSummary"));
+const PromoLanding = lazy(() => import("./pages/PromoLanding"));
+const Production = lazy(() => import("./pages/Production"));
+const Feeding = lazy(() => import("./pages/Feeding"));
+
+const pageFallback = <div className="card">Cargando…</div>;
 
 export default function App() {
   return (
@@ -18,7 +31,7 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             {/* Públicas */}
-            <Route path="/promo" element={<PromoLanding />} />
+            <Route path="/promo" element={<Suspense fallback={pageFallback}><PromoLanding /></Suspense>} />
             <Route path="/login" element={<LoginPage />} />
 
             {/* Sistema (requiere sesión) */}
@@ -30,10 +43,21 @@ export default function App() {
                 </RequireAuth>
               }
             >
-              <Route index element={<Navigate to="/potreros" replace />} />
+              <Route index element={<Navigate to="/resumen" replace />} />
+
+              {/* Seguimiento */}
+              <Route path="resumen" element={<Suspense fallback={pageFallback}><FarmSummary /></Suspense>} />
+              <Route path="actividad" element={<DailyActivity />} />
+              <Route path="recorridas" element={<Visits />} />
+              <Route path="recorridas/nueva" element={<VisitEditor key="nueva" />} />
+              <Route path="recorridas/:id" element={<VisitEditor />} />
+              <Route path="tareas" element={<Tasks />} />
 
               {/* Ganadería */}
+              <Route path="rodeo" element={<HerdGroups />} />
               <Route path="potreros" element={<PaddockManager />} />
+              <Route path="alimentacion" element={<Suspense fallback={pageFallback}><Feeding /></Suspense>} />
+              <Route path="produccion" element={<Suspense fallback={pageFallback}><Production /></Suspense>} />
               <Route path="animales" element={<AnimalFiche />} />
               <Route path="calculadoras" element={<ZootechnicsDashboard />} />
               {/* /laboratorio duplicaba tres calculadoras de /calculadoras */}

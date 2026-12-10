@@ -6,6 +6,8 @@ import {
 } from "./zootechnics.service.js";
 import pool from "../config/db.js";
 import { DomainError } from "../middlewares/error.middleware.js";
+import { createEvent } from "./event.service.js";
+import herdRepository from "../repositories/herd.repository.js";
 
 class PaddockService {
   async getPaddockMetrics(paddockId) {
@@ -13,7 +15,17 @@ class PaddockService {
     if (!data) return null;
 
     const { paddock, herd } = data;
-    const headCount = herd.length;
+    // Lotes ubicados en el potrero: suman cabezas y EV a la carga
+    const groups = await herdRepository.getGroupsInPaddock(paddockId);
+    const groupHeads = groups.reduce((acc, g) => acc + g.heads, 0);
+    const groupEv = groups.reduce((acc, g) => acc + g.total_ev, 0);
+    const lotes = groups.map((g) => ({
+      groupId: g.group_id,
+      nombre: g.name,
+      cabezas: g.heads,
+      ev: Number(g.total_ev.toFixed(2)),
+    }));
+    const headCount = herd.length + groupHeads;
     const superficieHa = Number(paddock.surface_ha);
     const biomasaDisponibleKgHa = Number(paddock.available_forage_kg_ha);
     const eficienciaAprovechamiento = Number(
@@ -36,6 +48,7 @@ class PaddockService {
           cargaActualEvHa: 0,
         },
         hacienda: [],
+        lotes,
         mensaje:
           "No hay animales activos asignados a este potrero actualmente.",
       };
@@ -46,7 +59,7 @@ class PaddockService {
     // la EV y la cantidad de cabezas incluyen a toda la hacienda presente.
     let totalWeight = 0;
     let weighedCount = 0;
-    let totalEv = 0;
+    let totalEv = groupEv;
 
     for (const animal of herd) {
       totalEv += Number(animal.ev_coefficient);
@@ -65,13 +78,21 @@ class PaddockService {
       surfaceHa: superficieHa,
     });
 
-    // 3. Módulo 01: Demanda Nutricional y Reserva
-    const nutrition = calculateNutritionalRequirements({
+    // 3. Módulo 01: Demanda Nutricional y Reserva.
+    // Hacienda caravaneada: por peso vivo (2,5 % PV). Lotes (sin peso
+    // individual): por equivalente vaca, 10 kg MS/EV/día como la franja.
+    const individual = calculateNutritionalRequirements({
       weight: avgWeight || 0,
       cmsPercent: 2.5,
       categoryFactor: 1.0,
-      headCount,
+      headCount: herd.length,
     });
+    const groupCmsKgDay = groupEv * 10.0;
+    const batchCmsTotalKgDay = Number((individual.batchCmsTotalKgDay + groupCmsKgDay).toFixed(2));
+    const nutrition = {
+      batchCmsTotalKgDay,
+      reserve90DaysTons: Number(((batchCmsTotalKgDay * 90) / 1000).toFixed(2)),
+    };
 
     // 4. Módulo 04: Dimensionamiento de Parcela Diaria
     const grazing = calculateGrazingStrip({
@@ -98,6 +119,7 @@ class PaddockService {
         evTotal: stocking.totalEv,
         cargaActualEvHa: stocking.stockingRateEvHa,
       },
+      lotes,
       hacienda: herd.map((a) => ({
         animalId: a.animal_id,
         rfidTag: a.rfid_tag,
@@ -116,62 +138,28 @@ class PaddockService {
     };
   }
   /**
-   * Traslada un animal a otro potrero del mismo establecimiento y deja
-   * asentado el movimiento (origen, destino, fecha y usuario).
+   * Traslada un animal a otro potrero del mismo establecimiento. Queda
+   * registrado en la bitácora como evento CAMBIO_POTRERO.
    */
   async moveAnimalToPaddock(animalId, newPaddockId, { movedAt, notes, userId } = {}) {
-    const connection = await pool.getConnection();
-    try {
-      await connection.beginTransaction();
-      const [animals] = await connection.query(
-        "SELECT id, farm_id, paddock_id, rfid_tag FROM animals WHERE id = ? FOR UPDATE",
-        [animalId],
-      );
-      const animal = animals[0];
-      if (!animal) throw new DomainError("Animal no encontrado", 404);
+    const [rows] = await pool.query("SELECT farm_id, rfid_tag, paddock_id FROM animals WHERE id = ?", [
+      animalId,
+    ]);
+    const animal = rows[0];
+    if (!animal) throw new DomainError("Animal no encontrado", 404);
 
-      const [paddocks] = await connection.query(
-        "SELECT id, farm_id, name FROM paddocks WHERE id = ?",
-        [newPaddockId],
-      );
-      const target = paddocks[0];
-      if (!target || target.farm_id !== animal.farm_id) {
-        throw new DomainError("El potrero de destino no pertenece al establecimiento del animal", 422);
-      }
-      if (animal.paddock_id === newPaddockId) {
-        throw new DomainError(`El animal ya está en ${target.name}`, 409);
-      }
-
-      await connection.query("UPDATE animals SET paddock_id = ? WHERE id = ?", [
-        newPaddockId,
+    await createEvent(
+      {
+        farmId: animal.farm_id,
+        eventType: "CAMBIO_POTRERO",
+        occurredAt: movedAt ?? new Date().toISOString(),
         animalId,
-      ]);
-      await connection.query(
-        `INSERT INTO animal_movements (animal_id, farm_id, from_paddock_id, to_paddock_id, moved_at, notes, created_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [
-          animalId,
-          animal.farm_id,
-          animal.paddock_id,
-          newPaddockId,
-          movedAt ? new Date(movedAt) : new Date(),
-          notes || null,
-          userId || null,
-        ],
-      );
-      await connection.commit();
-      return {
-        animalId,
-        rfidTag: animal.rfid_tag,
-        fromPaddockId: animal.paddock_id,
-        newPaddockId,
-      };
-    } catch (error) {
-      await connection.rollback();
-      throw error;
-    } finally {
-      connection.release();
-    }
+        toPaddockId: newPaddockId,
+        description: notes || null,
+      },
+      { userId },
+    );
+    return { animalId, rfidTag: animal.rfid_tag, fromPaddockId: animal.paddock_id, newPaddockId };
   }
 }
 

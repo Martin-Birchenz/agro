@@ -1,10 +1,12 @@
-# Despliegue de la Fase 0 — Fundaciones
+# Despliegue
+
+## Fase 0 — Fundaciones
 
 Esta versión agrega login obligatorio y cambia cómo se identifican los
 establecimientos. **No es compatible con la versión anterior**: backend,
 frontend y firmware de la balanza se actualizan juntos.
 
-## Cambios que rompen compatibilidad
+### Cambios que rompen compatibilidad
 
 | Área | Antes | Ahora |
 | --- | --- | --- |
@@ -18,7 +20,7 @@ frontend y firmware de la balanza se actualizan juntos.
 | `GET /api/weighings/animal/:rfid` | Duplicado de `/fiche/:rfid` | Eliminado (usar `/fiche/:rfid`) |
 | `GET /api/admin/farms?clientId=` | Cualquier cliente | Solo los establecimientos del usuario (el parámetro se ignora) |
 
-## Pasos
+### Pasos
 
 1. **Respaldo.** Exportar la base de Aiven (`mysqldump`) y guardar el archivo.
 2. **Ensayo.** Restaurar ese respaldo en una base de prueba y correr
@@ -46,9 +48,50 @@ frontend y firmware de la balanza se actualizan juntos.
    recalcula la GDPV del resto.
 8. **Frontend.** Desplegar en Vercel con `VITE_API_URL` apuntando a la API.
 
-## Reversión
+### Reversión
 
 `npm run migrate -- down` revierte una migración por vez (003 → 002 → 001).
 Las tablas nuevas se eliminan, por lo que se pierden los usuarios, los
 movimientos y las anulaciones cargados después de migrar. Ante dudas,
 restaurar el respaldo del paso 1.
+
+## Fase 1 — Rodeo por lotes y actividad diaria
+
+Se despliega después de la Fase 0 (o junto con ella):
+
+1. `npm run migrate` aplica `004_herd_groups_events`: categorías ampliadas,
+   lotes, bitácora, libro de hacienda y adjuntos. Los traslados ya registrados
+   pasan a la bitácora y se elimina `animal_movements`.
+2. Configurar el almacenamiento de fotos y archivos: Cloudflare R2
+   (recomendado, ver `docs/almacenamiento-r2.md`) o `STORAGE_DIR` en un disco
+   persistente.
+3. Crear los lotes de cada establecimiento y cargar su hacienda inicial con un
+   evento de **Recuento** por categoría (queda como punto de partida del stock).
+
+## Fase 2 — Recorridas veterinarias y tareas
+
+1. `npm run migrate` aplica `005_visits_tasks` (recorridas, filas por sección y
+   tareas). No modifica datos existentes.
+2. No requiere variables nuevas. Si los adjuntos van a R2, verificar con
+   `npm run storage:check`.
+
+## Fase 3 — Resumen del establecimiento
+
+1. `npm run migrate` aplica `006_reproductive_categories` (agrega "Vaca servida"
+   y "Vaca vacía"). No modifica datos existentes.
+2. Opcional: `APP_TZ_OFFSET` si el establecimiento no está en el huso -03:00.
+3. Para que los indicadores reproductivos tengan datos, registrar el tacto como
+   **Cambio de categoría** de "Vaca servida" a "Vaca preñada" o "Vaca vacía".
+
+## Fase 4 — Alimentación, recría y feedlot
+
+1. `npm run migrate` aplica `007_feeding_feedlot`:
+   - agrega las categorías de insumo "Grano" y "Forraje" y el % de materia seca;
+   - agrega el tipo de potrero (Potrero / Corral), con "Potrero" por defecto;
+   - crea dietas, cargas de mixer con su reparto y pesadas de lote;
+   - agrega el movimiento de stock `MIXER`.
+   No modifica datos existentes y tiene reversión (`007_feeding_feedlot.down.sql`).
+2. Para usar las dietas, los insumos de alimento deben medirse en **kg o tn** y
+   tener cargado su **% de materia seca** (Galpón e Insumos). Un insumo que se
+   mide en unidades (p. ej. rollos) aparece en Reservas pero no entra en dietas.
+

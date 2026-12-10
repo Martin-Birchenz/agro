@@ -8,12 +8,14 @@ import { sendSuccess } from "../middlewares/response.middleware.js";
 import { assertFarmAccess } from "../services/access.service.js";
 import { WRITE } from "../config/auth.js";
 import { DomainError } from "../middlewares/error.middleware.js";
+import herdRepository from "../repositories/herd.repository.js";
+import { insertEventRow } from "../services/event.service.js";
 
 const router = Router();
 
 router.get("/categories", async (req, res, next) => {
   try {
-    const categories = await weighingRepository.getAllCategories();
+    const categories = await herdRepository.getCategories();
     return sendSuccess(res, categories, "Categorías obtenidas con éxito");
   } catch (error) {
     next(error);
@@ -43,13 +45,20 @@ router.post("/", validateBody(createManualAnimalSchema), async (req, res, next) 
       connection,
     );
 
-    if (data.paddockId) {
-      await connection.query(
-        `INSERT INTO animal_movements (animal_id, farm_id, from_paddock_id, to_paddock_id, moved_at, notes, created_by)
-         VALUES (?, ?, NULL, ?, UTC_TIMESTAMP(), 'Ingreso', ?)`,
-        [animalId, data.farmId, data.paddockId, req.user.id],
-      );
-    }
+    await insertEventRow(
+      connection,
+      data.farmId,
+      "INGRESO",
+      new Date().toISOString(),
+      {
+        animal_id: animalId,
+        category_id: data.categoryId,
+        to_paddock_id: data.paddockId ?? null,
+        quantity: 1,
+        description: `Alta del animal ${data.rfidTag}`,
+      },
+      { userId: req.user.id },
+    );
 
     await recordWeighing(connection, {
       animal: { id: animalId, target_sale_weight: data.targetSaleWeight, target_gdpv: data.targetGdpv },

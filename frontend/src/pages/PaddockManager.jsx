@@ -22,6 +22,7 @@ const EMPTY_PADDOCK = {
   surfaceHa: "",
   availableForageKgHa: 3500,
   grazingEfficiencyPercent: 55,
+  paddockType: "POTRERO",
 };
 
 export default function PaddockManager() {
@@ -130,6 +131,7 @@ export default function PaddockManager() {
         surfaceHa: Number(newPaddock.surfaceHa),
         availableForageKgHa: Number(newPaddock.availableForageKgHa),
         grazingEfficiencyPercent: Number(newPaddock.grazingEfficiencyPercent),
+        paddockType: newPaddock.paddockType,
       });
       setShowModal(false);
       setNewPaddock(EMPTY_PADDOCK);
@@ -369,9 +371,29 @@ export default function PaddockManager() {
               </div>
             </div>
 
+            {data.lotes?.length > 0 && (
+              <div style={{ marginBottom: "1rem" }}>
+                {data.lotes.map((l) => (
+                  <div key={l.groupId} className="stock-line">
+                    <span>
+                      <strong>{l.nombre}</strong> <span className="badge badge-blue">Lote</span>
+                    </span>
+                    <span>
+                      <strong>{l.cabezas}</strong> cab. · {l.ev} EV
+                    </span>
+                  </div>
+                ))}
+                <p className="field-hint" style={{ marginTop: "0.4rem" }}>
+                  Los lotes se mueven desde «Rodeo y lotes».
+                </p>
+              </div>
+            )}
+
             {data.hacienda.length === 0 ? (
               <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>
-                No hay animales asignados a este potrero actualmente.
+                {data.lotes?.length > 0
+                  ? "No hay animales con caravana individual en este potrero."
+                  : "No hay animales asignados a este potrero actualmente."}
               </p>
             ) : (
               <div className="table-responsive">
@@ -432,7 +454,7 @@ export default function PaddockManager() {
                     <tr>
                       <th>Fecha</th>
                       <th>Movimiento</th>
-                      <th>Caravana</th>
+                      <th>Hacienda</th>
                       <th>Origen → Destino</th>
                       <th>Registrado por</th>
                     </tr>
@@ -446,9 +468,18 @@ export default function PaddockManager() {
                             {m.direction === "ENTRADA" ? "Entrada" : "Salida"}
                           </span>
                         </td>
-                        <td style={{ fontFamily: "monospace" }}>{m.rfid_tag}</td>
                         <td>
-                          {m.from_paddock ?? "Ingreso"} → {m.to_paddock ?? "Egreso"}
+                          {m.group_name ? (
+                            <span>
+                              {m.group_name} ({m.quantity} cab.)
+                            </span>
+                          ) : (
+                            <span style={{ fontFamily: "monospace" }}>{m.rfid_tag}</span>
+                          )}
+                        </td>
+                        <td>
+                          {m.event_type === "INGRESO" ? "Ingreso" : (m.from_paddock ?? "Sin potrero")} →{" "}
+                          {m.to_paddock ?? "Egreso"}
                         </td>
                         <td>{m.created_by_name ?? m.notes ?? "—"}</td>
                       </tr>
@@ -577,6 +608,18 @@ export default function PaddockManager() {
                     marginTop: "0.25rem",
                   }}
                 />
+              </div>
+
+              <div>
+                <label className="metric-label">Tipo</label>
+                <select
+                  value={newPaddock.paddockType}
+                  onChange={(e) => setNewPaddock({ ...newPaddock, paddockType: e.target.value })}
+                  style={{ width: "100%", padding: "0.5rem", marginTop: "0.25rem" }}
+                >
+                  <option value="POTRERO">Potrero (pastoreo)</option>
+                  <option value="CORRAL">Corral (feedlot)</option>
+                </select>
               </div>
 
               <div>

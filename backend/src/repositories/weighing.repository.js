@@ -172,22 +172,18 @@ class WeighingRepository {
     );
 
     const [movementRows] = await connection.execute(
-      `SELECT m.id, m.moved_at, m.notes, pf.name AS from_paddock, pt.name AS to_paddock
-       FROM animal_movements m
-       LEFT JOIN paddocks pf ON pf.id = m.from_paddock_id
-       LEFT JOIN paddocks pt ON pt.id = m.to_paddock_id
-       WHERE m.animal_id = ? ORDER BY m.moved_at DESC, m.id DESC`,
+      `SELECT e.id, e.occurred_at AS moved_at, e.description AS notes,
+              pf.name AS from_paddock, pt.name AS to_paddock
+       FROM events e
+       LEFT JOIN paddocks pf ON pf.id = e.paddock_id
+       LEFT JOIN paddocks pt ON pt.id = e.to_paddock_id
+       WHERE e.animal_id = ? AND e.is_voided = 0
+         AND (e.event_type = 'CAMBIO_POTRERO' OR (e.event_type = 'INGRESO' AND e.to_paddock_id IS NOT NULL))
+       ORDER BY e.occurred_at DESC, e.id DESC`,
       [animalRows[0].id],
     );
 
     return { animal: animalRows[0], history: weighingsRows, movements: movementRows };
-  }
-
-  async getAllCategories() {
-    const [rows] = await pool.execute(
-      "SELECT id, name, ev_coefficient FROM animal_categories ORDER BY id ASC",
-    );
-    return rows;
   }
 
   async getDefaultCategoryId(connection = pool) {

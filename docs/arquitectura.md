@@ -64,10 +64,136 @@ participar en promedios, alertas y GDPV.
 | `weighings.created_by`, `voided_*` | Quién cargó y quién anuló cada pesaje |
 | `animals.needs_review` | Animales dados de alta automáticamente por una balanza |
 
+## Lotes y bitácora de eventos (Fase 1)
+
+```
+herd_groups (lote, en un potrero)
+events (todo lo que pasa, fechado, anulable) ──► herd_movements (+/- cabezas por lote y categoría)
+                                            └──► event_attachments (fotos, PDF)
+```
+
+- **Stock por lote** = suma de `herd_movements` de eventos no anulados. Nunca se
+  edita un saldo: se registra el hecho (nacimiento, muerte, ingreso, egreso,
+  cambio de lote, destete, cambio de categoría o recuento).
+- **Recuento**: guarda lo contado y genera una línea de ajuste por la
+  diferencia; el evento conserva el stock previo y la diferencia.
+- **Stock negativo**: ningún evento ni anulación puede dejar un lote con
+  cabezas negativas en una categoría.
+- **Anulación**: revierte el efecto en el stock, la ubicación (cambio de
+  potrero: solo el más reciente) y el insumo descontado (tratamiento). Los
+  eventos del sistema (pesajes, potreros nuevos, ubicaciones migradas) se
+  corrigen desde su origen.
+- **Hacienda caravaneada** (`animals`) se sigue individualmente y **no** suma
+  al stock de los lotes. La carga del potrero suma ambas.
+- **Categorías**: `stock_group` agrupa para los resúmenes (vacas madre,
+  reposición, CUT, crías al pie, recría, engorde, toros). Las crías al pie
+  tienen EV 0 porque su consumo está en el coeficiente de la vaca en lactancia.
+- **Integraciones**: traslados individuales, alta de animales, pesajes
+  (manuales y por balanza) y potreros nuevos generan su evento. La bitácora es
+  la única fuente de los traslados (`animal_movements` se migró y eliminó).
+
+| Tipo | Efecto en el stock |
+| --- | --- |
+| Nacimiento | + crías al pie |
+| Muerte, Egreso/venta | − cabezas |
+| Ingreso | + cabezas |
+| Cambio de lote | − en origen, + en destino |
+| Destete | crías al pie → categoría de recría (mismo u otro lote) |
+| Cambio de categoría | categoría A → categoría B |
+| Recuento | ajuste por la diferencia |
+| Cambio de potrero, Tratamiento, Mixer, Lluvia, Apertura/cierre de parcela, Novedad | sin efecto en el stock |
+
+**Adjuntos**: `storage.service.js` con driver local (`STORAGE_DIR`) o S3/R2
+(`STORAGE_DRIVER=s3`). Se
+descargan solo con sesión y acceso al establecimiento. Tipos admitidos: JPG,
+PNG, WEBP, HEIC y PDF; 10 MB por archivo, 5 por carga.
+
+## Recorridas y tareas (Fase 2)
+
+- **Recorrida** (`visits`): visita a un establecimiento con fecha y hora,
+  responsable, estado (borrador/finalizada) y comentarios generales. Guarda
+  quién la creó y quién la modificó por última vez.
+- **Filas por sección** (`visit_items`): stock de hacienda, pastoreo, feedlot,
+  reservas forrajeras, próximos trabajos ganaderos y agrícolas, ventas previstas
+  y novedades. Columnas comunes; qué columnas usa y exige cada sección lo define
+  `schemas/visit.schema.js`. Al editar, las filas existentes conservan su id
+  (y el vínculo con su tarea).
+- **Aplicar conteo**: el stock contado con lote asignado se registra como
+  eventos de recuento en la bitácora (una sola vez por recorrida).
+- **Generar tareas**: cada próximo trabajo crea una tarea (idempotente; vacunas,
+  desparasitaciones y tratamientos quedan como tareas de sanidad).
+- **PDF**: `visitPdf.service.js` (pdfkit) arma un informe A4 con todas las
+  secciones; el botón Imprimir abre ese mismo PDF.
+- **Tareas** (`tasks`): tipo, prioridad, estado, fecha, responsable (usuario con
+  acceso o nombre libre), lote y potrero. Al completarse registra quién y
+  cuándo; una tarea de sanidad puede cerrarse registrando el tratamiento en la
+  bitácora (`completion_event_id`).
+
+## Resumen del establecimiento (Fase 3)
+
+`GET /api/summary?farmId&from&to` (por defecto, los últimos 12 meses).
+
+- **Stock actual** = lotes (libro de hacienda) + hacienda con caravana activa.
+- **Variación del período** y **evolución mensual**: solo lotes, reconstruidos
+  desde el libro de hacienda al cierre de cada mes. La hacienda con caravana no
+  tiene historial de bajas y queda fuera de esas series.
+- **Movimientos** del período (nacimientos, destetes, muertes, ingresos, ventas)
+  comparados con el período anterior de igual duración.
+
+| Indicador | Cálculo |
+| --- | --- |
+| Preñez al tacto | Pasajes a "Vaca preñada" ÷ (a "Vaca preñada" + a "Vaca vacía") por cambio de categoría en el período |
+| Vacas preñadas hoy | Vacas preñadas ÷ vacas madre actuales |
+| Parición / destete | Nacimientos o destetes ÷ vacas entoradas (diagnosticadas al tacto); sin tacto, ÷ vacas madre al inicio |
+| Mortandad | Muertes ÷ stock promedio de los lotes (inicio y fin); crías: muertes de crías ÷ nacimientos |
+| Reposición | Vaquillonas ÷ vacas madre |
+| Toros cada 100 vientres | Toros ÷ (vacas madre + CUT) × 100 |
+| Carga | EV totales ÷ superficie de potreros |
+| Ganancia diaria | Promedio de GDPV de pesajes válidos con intervalo ≥ 7 días y dentro de los límites biológicos |
+
+Los días del período se interpretan en el huso del establecimiento
+(`APP_TZ_OFFSET`, por defecto `-03:00`).
+
+**Gráficos** (Recharts, cargado bajo demanda): paleta validada para
+daltonismo, una sola escala por gráfico, leyenda y vista en tabla en cada uno.
+
+## Alimentación, recría y feedlot (Fase 4)
+
+- **Dieta**: ingredientes del galpón (ración, grano o forraje en kg o tn) con su
+  proporción tal cual; deben sumar 100 %. La materia seca y el costo por kg se
+  calculan desde los insumos.
+- **Carga de mixer**: dieta + kilos. Cada ingrediente guarda kg teóricos y kg
+  reales; se descuentan del galpón con movimientos `MIXER` y la carga deja un
+  evento en la bitácora. La carga guarda el % MS y el costo del momento, así los
+  indicadores no cambian si después se actualiza un precio. El reparto a lotes no
+  puede superar lo cargado (tolerancia 0,1 %). Anular una carga devuelve los
+  insumos (movimiento `AJUSTE`) y anula el evento.
+- **Pesada de lote**: cabezas y peso promedio, con los mismos límites biológicos
+  que los pesajes individuales; un valor fuera de rango pide confirmación.
+- **Reservas**: consumo diario = salidas por mixer de los últimos 14 días ÷ 14;
+  autonomía = stock ÷ consumo diario.
+
+| Indicador del lote | Cálculo |
+| --- | --- |
+| Ganancia diaria | (último − primer peso promedio) ÷ días entre ambas pesadas |
+| Kg producidos | Ganancia por cabeza × cabezas actuales |
+| Conversión | kg MS repartidos ÷ kg producidos, en la ventana entre pesadas en la que el lote ya comía ración |
+| Costo por kg producido | Costo del alimento repartido en esa ventana ÷ kg producidos (solo alimento) |
+| Consumo (7 días) | kg MS repartidos en los últimos 7 días ÷ (cabezas × 7), y como % del último peso |
+
+La ventana de conversión arranca en la primera pesada hecha como mucho 7 días
+antes de la primera carga repartida al lote. Si el lote se pesó estando a pasto
+y recién después empezó la ración, esa ganancia no se atribuye a la ración y la
+conversión queda vacía hasta la siguiente pesada.
+
 ## Fechas
 
-Todas las fechas se guardan en **UTC** (la conexión fija `time_zone = '+00:00'`).
-El frontend convierte a hora local para mostrar y al cargar.
+Las columnas `DATE` (fecha prevista, vencimiento) se leen como texto
+`AAAA-MM-DD` para que no se corran un día por la zona horaria. Las fechas con
+hora se guardan en **UTC** (la conexión fija `time_zone = '+00:00'`).
+El frontend convierte a hora local para mostrar y al cargar. Los filtros por
+día de la bitácora envían instantes calculados en hora local (inicio del día y
+fin exclusivo).
 
 ## Dispositivos (IoT)
 

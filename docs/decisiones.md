@@ -17,6 +17,48 @@
 | 11 | Precios de granos del margen bruto en `config/marketPrices.js` | Antes estaban dentro del controlador | Tabla editable por establecimiento |
 | 12 | Gestión de usuarios por línea de comandos | Alcanza para la puesta en marcha; la pantalla de usuarios va con la Fase 1 | Fase 1 |
 
+## Decisiones de la Fase 1
+
+| # | Decisión | Motivo | Revisable |
+| --- | --- | --- | --- |
+| 13 | El stock de hacienda se calcula desde un libro de movimientos generado por eventos | Trazabilidad completa y base para la proyección del rodeo (Fase 6) | — |
+| 14 | La hacienda caravaneada no suma al stock de los lotes | Evita contar dos veces; integrar animales individuales a un lote queda pendiente | Fase 4 (feedlot) |
+| 15 | `animal_movements` (Fase 0, sin desplegar) se reemplaza por eventos `CAMBIO_POTRERO` | Una sola fuente de traslados | — |
+| 16 | EV de crías al pie = 0 | Su consumo está incluido en "Vaca lactancia" (1,40 EV) | Coeficientes editables por el usuario |
+| 17 | Adjuntos en disco local (`STORAGE_DIR`) | No se definió proveedor de almacenamiento | Resuelto en la Fase 2: driver S3/R2 configurable |
+| 18 | El menú lateral pasa a panel desplegable en celulares | La carga diaria se hace desde el campo | — |
+
+## Decisiones de la Fase 2
+
+| # | Decisión | Motivo | Revisable |
+| --- | --- | --- | --- |
+| 19 | Filas de recorrida en una tabla con columnas comunes y validación por sección | Consultable (para resúmenes y proyecciones) sin una tabla por sección | — |
+| 20 | El conteo de la recorrida no modifica el stock salvo que se aplique explícitamente | La recorrida es un informe; el recuento cambia el stock y queda en la bitácora | — |
+| 21 | PDF generado en el servidor (pdfkit); Imprimir abre el mismo PDF | Mismo formato en pantalla, impresión y archivo | — |
+| 22 | Responsable de tarea: usuario con acceso o nombre libre | Encargados y peones suelen no tener usuario | — |
+| 23 | Almacenamiento de adjuntos S3-compatible, recomendado Cloudflare R2 | Sin costo de salida de datos y con capa gratuita | — |
+
+## Decisiones de la Fase 3
+
+| # | Decisión | Motivo | Revisable |
+| --- | --- | --- | --- |
+| 24 | Categorías "Vaca servida" y "Vaca vacía"; el tacto se registra como cambio de categoría | Permite calcular la preñez con lo que ya se carga en la actividad diaria | Un evento "Tacto" específico |
+| 25 | Parición y destete sobre vacas entoradas (tacto) o, sin tacto, sobre vacas al inicio | Convención habitual del sector; evita indicadores vacíos | — |
+| 26 | Mortandad sobre el stock promedio del período | El stock inicial puede ser 0 si la hacienda se cargó durante el período | — |
+| 27 | La ganancia diaria promedio excluye pesajes fuera de los límites biológicos | Los pesajes erróneos sin anular distorsionaban el promedio | — |
+| 28 | El resumen es la pantalla de inicio | Es la vista de situación del establecimiento | — |
+| 29 | Páginas con gráficos y la página comercial se cargan bajo demanda | El paquete inicial bajó de 966 kB a 485 kB | — |
+
+## Decisiones de la Fase 4
+
+| # | Decisión | Motivo | Revisable |
+| --- | --- | --- | --- |
+| 30 | El feedlot se sigue por lote (pesadas de lote), no por animal | Es como se maneja un corral; la hacienda caravaneada sigue con sus pesajes individuales | Pesar un corral desde la balanza animal por animal |
+| 31 | Corral = potrero de tipo "Corral" | Reusa potreros, ocupación y traslados; sin una tabla aparte | — |
+| 32 | La carga de mixer guarda % MS y costo del momento | Los indicadores pasados no cambian al actualizar precios | — |
+| 33 | La conversión solo cuenta el período con ración registrada | Evita atribuir a la ración la ganancia hecha a pasto | Sumar el pasto estimado (cadena forrajera, Fase 6) |
+| 34 | El costo por kg producido es solo alimento | Sanidad, mano de obra y estructura no están cargados por lote | Costeo completo del lote |
+
 ## Pendientes conocidos
 
 - Pantalla de administración de usuarios y establecimientos.
@@ -25,3 +67,9 @@
 - Las calculadoras de `/calculadoras` muestran 5 de los 14 módulos que expone la API.
 - Estilos inline en las pantallas existentes: migrar progresivamente a las clases de `main.css`.
 - La página comercial (`/promo`) no se modificó.
+- Edición de un evento ya cargado (hoy se anula y se vuelve a cargar).
+- Carga sin conexión desde el celular (cola local y sincronización).
+- Fotos adjuntas a una recorrida (hoy los adjuntos van en los eventos de la bitácora).
+- Notificaciones de tareas vencidas o asignadas (email o WhatsApp).
+- Corrección de una carga de mixer (hoy se anula y se vuelve a cargar).
+- Lectura automática de la balanza del mixer (preparado: la carga guarda kg teóricos y reales).

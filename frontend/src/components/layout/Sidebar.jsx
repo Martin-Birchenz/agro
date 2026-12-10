@@ -6,10 +6,17 @@ import {
   Calculator,
   MapPin,
   Sparkles,
+  CalendarDays,
+  Wheat,
+  TrendingUp,
+  LayoutDashboard,
+  ClipboardList,
+  ListChecks,
+  Users,
 } from "lucide-react";
 import BrandLogo from "../BrandLogo";
 
-export default function Sidebar() {
+export default function Sidebar({ open = false, onNavigate }) {
   const linkStyle = ({ isActive }) => ({
     display: "flex",
     alignItems: "center",
@@ -36,6 +43,8 @@ export default function Sidebar() {
 
   return (
     <aside
+      className={`app-sidebar ${open ? "is-open" : ""}`}
+      onClick={(e) => e.target.closest("a") && onNavigate?.()}
       style={{
         width: "248px",
         minHeight: "100vh",
@@ -56,6 +65,35 @@ export default function Sidebar() {
         <nav
           style={{ display: "flex", flexDirection: "column", gap: "1.35rem" }}
         >
+          {/* SEGUIMIENTO */}
+          <div>
+            <div style={sectionTitleStyle}>Seguimiento</div>
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "0.25rem",
+              }}
+            >
+              <NavLink to="/resumen" style={linkStyle}>
+                <LayoutDashboard size={17} />
+                <span>Resumen</span>
+              </NavLink>
+              <NavLink to="/actividad" style={linkStyle}>
+                <CalendarDays size={17} />
+                <span>Actividad Diaria</span>
+              </NavLink>
+              <NavLink to="/recorridas" style={linkStyle}>
+                <ClipboardList size={17} />
+                <span>Recorridas</span>
+              </NavLink>
+              <NavLink to="/tareas" style={linkStyle}>
+                <ListChecks size={17} />
+                <span>Tareas</span>
+              </NavLink>
+            </div>
+          </div>
+
           {/* GANADERÍA */}
           <div>
             <div style={sectionTitleStyle}>Ganadería</div>
@@ -66,6 +104,18 @@ export default function Sidebar() {
                 gap: "0.25rem",
               }}
             >
+              <NavLink to="/rodeo" style={linkStyle}>
+                <Users size={17} />
+                <span>Rodeo y Lotes</span>
+              </NavLink>
+              <NavLink to="/alimentacion" style={linkStyle}>
+                <Wheat size={17} />
+                <span>Alimentación</span>
+              </NavLink>
+              <NavLink to="/produccion" style={linkStyle}>
+                <TrendingUp size={17} />
+                <span>Recría y Feedlot</span>
+              </NavLink>
               <NavLink to="/potreros" style={linkStyle}>
                 <MapPin size={17} />
                 <span>Potreros y Pastoreo</span>
