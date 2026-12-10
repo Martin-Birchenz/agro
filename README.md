@@ -43,10 +43,12 @@ Con una base vacía, cargá antes al menos un cliente y un establecimiento
 | `npm run user:create -- …` | Crea un usuario o le agrega una membresía |
 | `npm run device:create -- …` | Registra una balanza/dispositivo y muestra su clave |
 | `npm run weighings:audit` | Informa pesajes repetidos o implausibles (`-- --apply` los anula) |
+| `npm run storage:check` | Verifica el almacenamiento de adjuntos (sube, lee y borra un archivo de prueba) |
 | `npm test` | Tests unitarios; con `TEST_DB_NAME=agro_test` también los de integración |
 
 ## Documentación
 
-- [Despliegue (Fases 0 y 1)](docs/despliegue.md): pasos para actualizar producción.
+- [Despliegue (Fases 0 a 2)](docs/despliegue.md): pasos para actualizar producción.
 - [Arquitectura y modelo de datos](docs/arquitectura.md): establecimientos, roles, pesajes, trazabilidad.
 - [Registro de decisiones y pendientes](docs/decisiones.md)
+- [Almacenamiento de fotos en Cloudflare R2](docs/almacenamiento-r2.md)

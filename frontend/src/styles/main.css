@@ -72,6 +72,14 @@ p {
   margin: 0;
 }
 
+a {
+  color: var(--forest-600);
+}
+
+a.btn {
+  text-decoration: none;
+}
+
 /* ---------- Layout ---------- */
 .app-container {
   display: flex;
@@ -647,4 +655,97 @@ textarea:focus {
   object-fit: cover;
   border-radius: 8px;
   border: 1px solid var(--border-color);
+}
+
+/* ---------- Recorridas ---------- */
+.visit-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px dashed var(--border-color);
+}
+
+.visit-row-fields {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.6rem;
+  align-items: end;
+}
+
+.visit-row > .icon-button {
+  margin-top: 1.4rem;
+}
+
+.visit-row .form-field {
+  margin-bottom: 0;
+}
+
+.visit-row .form-field.is-wide {
+  grid-column: span 2;
+}
+
+.sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  padding: 0.75rem 1rem;
+  margin: 0 -0.25rem;
+  background: rgba(246, 245, 240, 0.94);
+  backdrop-filter: blur(4px);
+  border-top: 1px solid var(--border-color);
+}
+
+/* ---------- Tareas ---------- */
+.task-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.task-column-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.task-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 0.85rem 0.95rem;
+  margin-bottom: 0.6rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.task-card.is-overdue {
+  border-left: 4px solid var(--danger);
+}
+
+.task-card-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 768px) {
+  .visit-row-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .visit-row .form-field.is-wide {
+    grid-column: span 2;
+  }
 }

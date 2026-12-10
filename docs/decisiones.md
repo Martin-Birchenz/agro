@@ -25,8 +25,18 @@
 | 14 | La hacienda caravaneada no suma al stock de los lotes | Evita contar dos veces; integrar animales individuales a un lote queda pendiente | Fase 4 (feedlot) |
 | 15 | `animal_movements` (Fase 0, sin desplegar) se reemplaza por eventos `CAMBIO_POTRERO` | Una sola fuente de traslados | — |
 | 16 | EV de crías al pie = 0 | Su consumo está incluido en "Vaca lactancia" (1,40 EV) | Coeficientes editables por el usuario |
-| 17 | Adjuntos en disco local (`STORAGE_DIR`) | No se definió proveedor de almacenamiento | Driver S3/R2 antes de producción si el hosting tiene disco efímero |
+| 17 | Adjuntos en disco local (`STORAGE_DIR`) | No se definió proveedor de almacenamiento | Resuelto en la Fase 2: driver S3/R2 configurable |
 | 18 | El menú lateral pasa a panel desplegable en celulares | La carga diaria se hace desde el campo | — |
+
+## Decisiones de la Fase 2
+
+| # | Decisión | Motivo | Revisable |
+| --- | --- | --- | --- |
+| 19 | Filas de recorrida en una tabla con columnas comunes y validación por sección | Consultable (para resúmenes y proyecciones) sin una tabla por sección | — |
+| 20 | El conteo de la recorrida no modifica el stock salvo que se aplique explícitamente | La recorrida es un informe; el recuento cambia el stock y queda en la bitácora | — |
+| 21 | PDF generado en el servidor (pdfkit); Imprimir abre el mismo PDF | Mismo formato en pantalla, impresión y archivo | — |
+| 22 | Responsable de tarea: usuario con acceso o nombre libre | Encargados y peones suelen no tener usuario | — |
+| 23 | Almacenamiento de adjuntos S3-compatible, recomendado Cloudflare R2 | Sin costo de salida de datos y con capa gratuita | — |
 
 ## Pendientes conocidos
 
@@ -38,4 +48,5 @@
 - La página comercial (`/promo`) no se modificó.
 - Edición de un evento ya cargado (hoy se anula y se vuelve a cargar).
 - Carga sin conexión desde el celular (cola local y sincronización).
-- Driver de almacenamiento S3/R2 para los adjuntos.
+- Fotos adjuntas a una recorrida (hoy los adjuntos van en los eventos de la bitácora).
+- Notificaciones de tareas vencidas o asignadas (email o WhatsApp).
