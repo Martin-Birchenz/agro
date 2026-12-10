@@ -1,0 +1,54 @@
+# Despliegue de la Fase 0 — Fundaciones
+
+Esta versión agrega login obligatorio y cambia cómo se identifican los
+establecimientos. **No es compatible con la versión anterior**: backend,
+frontend y firmware de la balanza se actualizan juntos.
+
+## Cambios que rompen compatibilidad
+
+| Área | Antes | Ahora |
+| --- | --- | --- |
+| Acceso | API abierta | Todas las rutas requieren `Authorization: Bearer <token>` salvo `/api/health`, `/api/auth/login` y `/api/weighings/batch-sync` |
+| Balanza ESP32 | Sincronizaba sin credenciales | Debe estar registrada y enviar `X-Device-Key` (ver modo transición) |
+| Potreros | `GET /api/paddocks` devolvía todos | `GET /api/paddocks?farmId=N` (obligatorio) |
+| Alta de potrero | `fieldId` (fijo en 1) | `farmId` |
+| Alertas y reportes | Globales | `?farmId=N` obligatorio en `/api/alerts`, `/api/reports/summary` y `/api/reports/export/csv` |
+| Alta de animal | Sin establecimiento | `farmId` obligatorio |
+| Pesaje manual | Creaba el animal si no existía | Devuelve 404: el animal se registra primero |
+| `GET /api/weighings/animal/:rfid` | Duplicado de `/fiche/:rfid` | Eliminado (usar `/fiche/:rfid`) |
+| `GET /api/admin/farms?clientId=` | Cualquier cliente | Solo los establecimientos del usuario (el parámetro se ignora) |
+
+## Pasos
+
+1. **Respaldo.** Exportar la base de Aiven (`mysqldump`) y guardar el archivo.
+2. **Ensayo.** Restaurar ese respaldo en una base de prueba y correr
+   `DB_NAME=<base_prueba> npm run migrate` para verificar.
+3. **Variables de entorno del backend** (ver `backend/.env.example`):
+   - `JWT_SECRET`: obligatorio en producción, valor largo y aleatorio.
+   - `NODE_ENV=production`.
+   - `CORS_ORIGINS`: la URL del frontend en Vercel.
+   - `ALLOW_UNAUTHENTICATED_DEVICES=true` solo si el firmware todavía no envía la clave.
+4. **Migrar producción:** `npm run migrate`. Aplica:
+   - `000_baseline`: no modifica nada en la base existente.
+   - `001_farm_scoping`: asocia potreros y animales a `farms`. El campo
+     "Establecimiento El Ombú" (`fields.id=1`, 250 ha) se une a la granja
+     "El Ombú" (`farms.id=1`, 450 ha). La superficie que queda es 450 ha.
+   - `002_auth`: usuarios, membresías y dispositivos.
+   - `003_integrity`: pesajes anulables, historial de traslados, libro de stock.
+5. **Usuarios.** Crear al menos un propietario:
+   `npm run user:create -- --email ... --password ... --client 1 --role OWNER`.
+6. **Balanza.** `npm run device:create -- --code BALANZA-MANGA-ESP32-01 --farm 1 --name "Balanza manga"`.
+   Cargar la clave que imprime en el firmware (cabecera `X-Device-Key`).
+7. **Pesajes históricos.** `npm run weighings:audit` lista los pesajes
+   dudosos. Con los datos al 10/12/2026 informa 4: los #3 y #4 (lecturas
+   repetidas), el #7 (0,01 kg) y el #8 (2.798 g/día). Si se confirma que son
+   errores: `npm run weighings:audit -- --apply` los anula (no los borra) y
+   recalcula la GDPV del resto.
+8. **Frontend.** Desplegar en Vercel con `VITE_API_URL` apuntando a la API.
+
+## Reversión
+
+`npm run migrate -- down` revierte una migración por vez (003 → 002 → 001).
+Las tablas nuevas se eliminan, por lo que se pierden los usuarios, los
+movimientos y las anulaciones cargados después de migrar. Ante dudas,
+restaurar el respaldo del paso 1.
