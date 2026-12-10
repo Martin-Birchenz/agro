@@ -16,4 +16,10 @@ const pool = mysql.createPool({
   decimalNumbers: true,
 });
 
+// Todas las fechas se guardan en UTC. Sin esto, NOW()/CURDATE() usaban la zona
+// del servidor y los pesajes quedaban corridos ±3 h según el canal de carga.
+pool.on("connection", (connection) => {
+  connection.query("SET time_zone = '+00:00'");
+});
+
 export default pool;

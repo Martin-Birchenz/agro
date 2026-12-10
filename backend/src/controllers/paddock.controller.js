@@ -1,68 +1,54 @@
 import paddockService from "../services/paddock.service.js";
 import paddockRepository from "../repositories/paddock.repository.js";
+import { moveAnimalSchema } from "../schemas/paddock.schema.js";
+import { assertFarmAccess, assertEntityAccess } from "../services/access.service.js";
+import { READ, WRITE } from "../config/auth.js";
 import { sendSuccess } from "../middlewares/response.middleware.js";
 
 class PaddockController {
   async getMetrics(req, res, next) {
     try {
-      const { paddockId } = req.params;
-      const metrics = await paddockService.getPaddockMetrics(Number(paddockId));
-
-      if (!metrics) {
-        return res.status(404).json({
-          success: false,
-          message: `Potrero con ID ${paddockId} no encontrado.`,
-          timestamp: new Date().toISOString(),
-        });
-      }
-
-      return sendSuccess(
-        res,
-        metrics,
-        "Métricas de pastoreo y carga calculadas con éxito",
-        200,
-      );
+      const paddockId = Number(req.params.paddockId);
+      await assertEntityAccess(req, "paddock", paddockId, READ);
+      const metrics = await paddockService.getPaddockMetrics(paddockId);
+      return sendSuccess(res, metrics, "Métricas de pastoreo y carga calculadas con éxito");
     } catch (error) {
       next(error);
     }
   }
+
+  async getMovements(req, res, next) {
+    try {
+      const paddockId = Number(req.params.paddockId);
+      await assertEntityAccess(req, "paddock", paddockId, READ);
+      const rows = await paddockRepository.getMovements(paddockId);
+      return sendSuccess(res, rows, "Historial de ocupación del potrero");
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async moveAnimal(req, res, next) {
     try {
-      const { animalId } = req.params;
-      const { newPaddockId } = req.body;
-
-      const updated = await paddockService.moveAnimalToPaddock(
-        Number(animalId),
-        Number(newPaddockId),
-      );
-
-      if (!updated) {
-        return res.status(404).json({
-          success: false,
-          message: "No se pudo reasignar el animal al nuevo potrero.",
-          timestamp: new Date().toISOString(),
-        });
-      }
-
-      return sendSuccess(
-        res,
-        { animalId, newPaddockId },
-        "Animal trasladado de potrero con éxito",
-        200,
-      );
+      const animalId = Number(req.params.animalId);
+      const { newPaddockId, movedAt, notes } = moveAnimalSchema.parse(req.body);
+      await assertEntityAccess(req, "animal", animalId, WRITE);
+      const result = await paddockService.moveAnimalToPaddock(animalId, newPaddockId, {
+        movedAt,
+        notes,
+        userId: req.user.id,
+      });
+      return sendSuccess(res, result, "Animal trasladado de potrero con éxito");
     } catch (error) {
       next(error);
     }
   }
+
   async getAll(req, res, next) {
     try {
-      const paddocks = await paddockRepository.getAllPaddocks();
-      return sendSuccess(
-        res,
-        paddocks,
-        "Listado de potreros obtenido con éxito",
-        200,
-      );
+      const { farmId } = await assertFarmAccess(req, req.query.farmId, READ);
+      const paddocks = await paddockRepository.getPaddocksByFarm(farmId);
+      return sendSuccess(res, paddocks, "Listado de potreros obtenido con éxito");
     } catch (error) {
       next(error);
     }
@@ -70,13 +56,9 @@ class PaddockController {
 
   async create(req, res, next) {
     try {
+      await assertFarmAccess(req, req.body.farmId, WRITE);
       const insertId = await paddockRepository.createPaddock(req.body);
-      return sendSuccess(
-        res,
-        { id: insertId, ...req.body },
-        "Potrero creado con éxito",
-        201,
-      );
+      return sendSuccess(res, { id: insertId, ...req.body }, "Potrero creado con éxito", 201);
     } catch (error) {
       next(error);
     }

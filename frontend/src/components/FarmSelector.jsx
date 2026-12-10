@@ -26,13 +26,13 @@ export default function FarmSelector() {
         display: "flex",
         alignItems: "center",
         gap: "0.5rem",
-        backgroundColor: "var(--bg-card, #1e293b)",
+        backgroundColor: "var(--bg-card)",
         padding: "0.35rem 0.75rem",
         borderRadius: "8px",
-        border: "1px solid var(--border-color, #334155)",
+        border: "1px solid var(--border-color)",
       }}
     >
-      <MapPin size={16} color="var(--agro-green, #10b981)" />
+      <MapPin size={16} color="var(--agro-green)" />
       <div style={{ display: "flex", flexDirection: "column" }}>
         <select
           value={activeFarm ? activeFarm.id : ""}
@@ -40,7 +40,7 @@ export default function FarmSelector() {
           style={{
             backgroundColor: "transparent",
             border: "none",
-            color: "#000000",
+            color: "var(--text-main)",
             fontWeight: 600,
             fontSize: "0.85rem",
             cursor: "pointer",
@@ -49,11 +49,7 @@ export default function FarmSelector() {
           }}
         >
           {farms.map((f) => (
-            <option
-              key={f.id}
-              value={f.id}
-              style={{ backgroundColor: "#0f172a", color: "#fff" }}
-            >
+            <option key={f.id} value={f.id}>
               {f.name} ({Number(f.total_surface_ha).toFixed(0)} ha)
             </option>
           ))}

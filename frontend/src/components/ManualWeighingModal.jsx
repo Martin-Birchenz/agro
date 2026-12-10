@@ -1,41 +1,65 @@
 import { useState } from "react";
 import { registerManualWeighing } from "../services/weighing.service";
-import { Scale, CheckCircle2, AlertCircle, X } from "lucide-react";
+import Notice from "./ui/Notice";
+import { Scale, CheckCircle2, X } from "lucide-react";
 
-export default function ManualWeighingModal({ isOpen, onClose, onSuccess }) {
-  const [rfidTag, setRfidTag] = useState("982000555666777");
+/**
+ * Fecha y hora LOCAL en el formato de <input type="datetime-local">.
+ * (toISOString() devuelve UTC: usarlo acá corría los pesajes 3 horas.)
+ */
+function localDateTimeValue(date = new Date()) {
+  const offsetMs = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
+}
+
+export default function ManualWeighingModal({ isOpen, onClose, onSuccess, defaultRfid = "" }) {
+  const [rfidTag, setRfidTag] = useState(defaultRfid);
   const [weightKg, setWeightKg] = useState("");
-  const [targetWeightKg, setTargetWeightKg] = useState("340");
-  const [weighedAt, setWeighedAt] = useState(
-    new Date().toISOString().slice(0, 16),
-  );
+  const [weighedAt, setWeighedAt] = useState(() => localDateTimeValue());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [warning, setWarning] = useState(null);
   const [result, setResult] = useState(null);
 
   if (!isOpen) return null;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const submit = async (confirmImplausible = false) => {
     setLoading(true);
     setError(null);
     setResult(null);
-
     try {
       const response = await registerManualWeighing({
         rfidTag: rfidTag.trim(),
         weightKg: parseFloat(weightKg),
-        targetWeightKg: parseFloat(targetWeightKg) || 340,
+        // new Date("AAAA-MM-DDTHH:mm") se interpreta en hora local
         weighedAt: new Date(weighedAt).toISOString(),
+        confirmImplausible,
       });
-
+      setWarning(null);
       setResult(response);
       if (onSuccess) onSuccess(response);
     } catch (err) {
-      setError(err.message || "Error al procesar el pesaje manual");
+      if (err.code === "IMPLAUSIBLE_WEIGHING") {
+        setWarning(err.message);
+      } else {
+        setError(err.message || "Error al procesar el pesaje manual");
+      }
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    submit(false);
+  };
+
+  const handleClose = () => {
+    setResult(null);
+    setError(null);
+    setWarning(null);
+    setWeightKg("");
+    onClose();
   };
 
   return (
@@ -61,7 +85,7 @@ export default function ManualWeighingModal({ isOpen, onClose, onSuccess }) {
         }}
       >
         <button
-          onClick={onClose}
+          onClick={handleClose}
           style={{
             position: "absolute",
             top: "1rem",
@@ -89,23 +113,28 @@ export default function ManualWeighingModal({ isOpen, onClose, onSuccess }) {
           </h2>
         </div>
 
-        {error && (
-          <div
-            style={{
-              padding: "0.75rem",
-              marginBottom: "1rem",
-              borderRadius: "6px",
-              backgroundColor: "rgba(239, 68, 68, 0.1)",
-              color: "#ef4444",
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-              fontSize: "0.85rem",
-            }}
-          >
-            <AlertCircle size={16} />
-            <span>{error}</span>
-          </div>
+        <Notice type="error">{error}</Notice>
+        {warning && (
+          <Notice type="warning">
+            <div>{warning}</div>
+            <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.6rem" }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setWarning(null)}
+              >
+                Revisar datos
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={loading}
+                onClick={() => submit(true)}
+              >
+                Registrar igual
+              </button>
+            </div>
+          </Notice>
         )}
 
         {result ? (
@@ -241,21 +270,8 @@ export default function ManualWeighingModal({ isOpen, onClose, onSuccess }) {
                 />
               </div>
 
-              <div>
-                <label
-                  style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}
-                >
-                  Meta Venta (kg):
-                </label>
-                <input
-                  type="number"
-                  step="1"
-                  className="input-field"
-                  value={targetWeightKg}
-                  onChange={(e) => setTargetWeightKg(e.target.value)}
-                  placeholder="340"
-                  style={{ width: "100%", marginTop: "0.25rem" }}
-                />
+              <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", alignSelf: "end" }}>
+                La meta de venta se toma de la ficha del animal.
               </div>
             </div>
 
@@ -283,12 +299,6 @@ export default function ManualWeighingModal({ isOpen, onClose, onSuccess }) {
                 width: "100%",
                 padding: "0.75rem",
                 marginTop: "0.5rem",
-                backgroundColor: "#10b981",
-                color: "#fff",
-                fontWeight: 600,
-                border: "none",
-                borderRadius: "6px",
-                cursor: loading ? "not-allowed" : "pointer",
               }}
             >
               {loading ? "Calculando métricas..." : "Registrar y Calcular GDPV"}

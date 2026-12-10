@@ -8,8 +8,10 @@ export class DomainError extends Error {
   }
 }
 
+// eslint-disable-next-line no-unused-vars
 export const errorHandler = (err, req, res, next) => {
-  console.error(">>> [ERROR CAPTURADO]:", err);
+  const isExpected = err instanceof ZodError || err instanceof DomainError;
+  if (!isExpected) console.error(">>> [ERROR CAPTURADO]:", err);
 
   // 1. Error de validación Zod
   if (err instanceof ZodError) {
@@ -27,11 +29,19 @@ export const errorHandler = (err, req, res, next) => {
   }
 
   // Colisión de idempotencia o duplicidad nativa en MySQL
+  // JSON mal formado en el body
+  if (err.type === "entity.parse.failed") {
+    return res.status(400).json({
+      success: false,
+      message: "El cuerpo de la solicitud no es JSON válido",
+      timestamp: new Date().toISOString(),
+    });
+  }
+
   if (err.code === "ER_DUP_ENTRY") {
     return res.status(409).json({
       success: false,
       message: "Registro duplicado detectado (clave única violada)",
-      detail: err.sqlMessage,
       timestamp: new Date().toISOString(),
     });
   }
@@ -41,6 +51,7 @@ export const errorHandler = (err, req, res, next) => {
     return res.status(err.statusCode || 400).json({
       success: false,
       message: err.message,
+      ...(err.code ? { code: err.code } : {}),
       timestamp: new Date().toISOString(),
     });
   }

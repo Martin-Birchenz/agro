@@ -1,39 +1,54 @@
 import express from "express";
 import cors from "cors";
+import authRoutes from "./routes/auth.routes.js";
 import weighingRoutes from "./routes/weighing.routes.js";
 import zootechnicsRoutes from "./routes/zootechnics.routes.js";
 import paddockRoutes from "./routes/paddock.routes.js";
 import alertRoutes from "./routes/alert.routes.js";
 import animalRoutes from "./routes/animal.routes.js";
 import reportRoutes from "./routes/report.routes.js";
-import { errorHandler } from "./middlewares/error.middleware.js";
 import adminRoutes from "./routes/admin.routes.js";
 import agricultureRoutes from "./routes/agriculture.routes.js";
+import { requireAuth } from "./middlewares/auth.middleware.js";
+import { errorHandler } from "./middlewares/error.middleware.js";
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+// CORS_ORIGINS: lista separada por comas (p. ej. https://agro.vercel.app).
+// Sin definir, se aceptan todos los orígenes (solo desarrollo).
+const allowedOrigins = (process.env.CORS_ORIGINS || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use(
+  cors(
+    allowedOrigins.length
+      ? { origin: allowedOrigins, exposedHeaders: ["Content-Disposition"] }
+      : { exposedHeaders: ["Content-Disposition"] },
+  ),
+);
+app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 
-// Rutas de la API
-app.use("/api/weighings", weighingRoutes);
-app.use("/api/zootechnics", zootechnicsRoutes);
-app.use("/api/paddocks", paddockRoutes);
-app.use("/api/alerts", alertRoutes);
-app.use("/api/animals", animalRoutes);
-app.use("/api/reports", reportRoutes);
-app.use("/api/admin", adminRoutes);
-app.use("/api/agriculture", agricultureRoutes);
-
-// Health check
+// Públicas
 app.get("/api/health", (req, res) => {
-  res
-    .status(200)
-    .json({ status: "online", timestamp: new Date().toISOString() });
+  res.status(200).json({ status: "online", timestamp: new Date().toISOString() });
 });
+app.use("/api/auth", authRoutes);
 
-// Middleware global de errores
+// Pesajes: batch-sync autentica dispositivos; el resto, usuarios (ver el router)
+app.use("/api/weighings", weighingRoutes);
+
+// Requieren sesión de usuario
+app.use("/api/zootechnics", requireAuth, zootechnicsRoutes);
+app.use("/api/paddocks", requireAuth, paddockRoutes);
+app.use("/api/alerts", requireAuth, alertRoutes);
+app.use("/api/animals", requireAuth, animalRoutes);
+app.use("/api/reports", requireAuth, reportRoutes);
+app.use("/api/admin", requireAuth, adminRoutes);
+app.use("/api/agriculture", requireAuth, agricultureRoutes);
+
 app.use(errorHandler);
 
 export default app;

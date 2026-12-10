@@ -1,8 +1,8 @@
 import alertRepository from "../repositories/alert.repository.js";
 
 class AlertService {
-  async getZootechnicalAlerts() {
-    const herd = await alertRepository.getHerdStatusSummary();
+  async getZootechnicalAlerts(farmId) {
+    const herd = await alertRepository.getHerdStatusSummary(farmId);
 
     const readyForSale = [];
     const lowPerformance = [];

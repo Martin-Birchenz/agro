@@ -4,17 +4,14 @@ import { getFarmPlots, getGrossMargins } from "../services/agriculture.service";
 import RegisterLaborModal from "../components/RegisterLaborModal";
 import CreatePlotModal from "../components/CreatePlotModal";
 import {
-  Layers,
   RefreshCw,
   AlertCircle,
   Wrench,
   Plus,
-  DollarSign,
-  TrendingUp,
 } from "lucide-react";
 
 export default function AgricultureManager() {
-  const { activeFarm } = useFarm();
+  const { activeFarm, canWrite } = useFarm();
   const [plots, setPlots] = useState([]);
   const [margins, setMargins] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -80,6 +77,7 @@ export default function AgricultureManager() {
         </div>
 
         <div style={{ display: "flex", gap: "0.5rem" }}>
+          {canWrite && (
           <button
             onClick={() => setIsCreateModalOpen(true)}
             style={{
@@ -98,6 +96,7 @@ export default function AgricultureManager() {
           >
             <Plus size={16} /> Delimitar Nuevo Lote
           </button>
+          )}
           <button
             onClick={fetchData}
             style={{
@@ -352,7 +351,7 @@ export default function AgricultureManager() {
                 )}
               </div>
 
-              {plot.campaign_id && (
+              {canWrite && plot.campaign_id && (
                 <button
                   onClick={() => setSelectedPlotForLabor(plot)}
                   style={{

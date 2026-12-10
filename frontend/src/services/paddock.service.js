@@ -1,17 +1,12 @@
 import api from "./api";
 
-export const getPaddocksList = async () => {
-  return await api.get("/paddocks");
-};
+export const getPaddocksList = (farmId) => api.get("/paddocks", { params: { farmId } });
 
-export const getPaddockMetrics = async (paddockId) => {
-  return await api.get(`/paddocks/${paddockId}/metrics`);
-};
+export const getPaddockMetrics = (paddockId) => api.get(`/paddocks/${paddockId}/metrics`);
 
-export const createPaddock = async (payload) => {
-  return await api.post("/paddocks", payload);
-};
+export const getPaddockMovements = (paddockId) => api.get(`/paddocks/${paddockId}/movements`);
 
-export const moveAnimalPaddock = async (animalId, newPaddockId) => {
-  return await api.put(`/paddocks/animals/${animalId}/move`, { newPaddockId });
-};
+export const createPaddock = (payload) => api.post("/paddocks", payload);
+
+export const moveAnimalPaddock = (animalId, newPaddockId, notes) =>
+  api.put(`/paddocks/animals/${animalId}/move`, { newPaddockId, notes });

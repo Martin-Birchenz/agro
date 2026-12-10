@@ -1,46 +1,40 @@
-import { createContext, useContext, useState, useEffect } from "react";
-import { getFarmsList } from "../services/admin.service";
+import { createContext, useContext, useMemo, useState } from "react";
+import { useAuth } from "./AuthContext";
 
 const FarmContext = createContext();
+const STORAGE_KEY = "active_farm_id";
 
+function readSavedFarmId() {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Establecimiento activo. La lista sale de la sesión: solo los
+ * establecimientos a los que el usuario tiene acceso, con su rol en cada uno.
+ */
 export function FarmProvider({ children }) {
-  const [farms, setFarms] = useState([]);
-  const [activeFarm, setActiveFarm] = useState(null);
-  const [loadingFarms, setLoadingFarms] = useState(true);
+  const { farms, checking, refreshSession } = useAuth();
+  const [selectedId, setSelectedId] = useState(readSavedFarmId);
 
-  const loadFarms = async () => {
-    try {
-      setLoadingFarms(true);
-      const data = await getFarmsList();
-      setFarms(data || []);
-
-      const savedId = localStorage.getItem("active_farm_id");
-      const found = data.find((f) => String(f.id) === savedId);
-
-      if (found) {
-        setActiveFarm(found);
-      } else if (data.length > 0) {
-        setActiveFarm(data[0]);
-        localStorage.setItem("active_farm_id", data[0].id);
-      }
-    } catch (err) {
-      console.error("Error al cargar establecimientos:", err);
-    } finally {
-      setLoadingFarms(false);
-    }
-  };
-
-  useEffect(() => {
-    loadFarms();
-  }, []);
+  const activeFarm = useMemo(
+    () => farms.find((f) => String(f.id) === String(selectedId)) || farms[0] || null,
+    [farms, selectedId],
+  );
 
   const changeFarm = (farmId) => {
-    const selected = farms.find((f) => String(f.id) === String(farmId));
-    if (selected) {
-      setActiveFarm(selected);
-      localStorage.setItem("active_farm_id", selected.id);
+    setSelectedId(String(farmId));
+    try {
+      localStorage.setItem(STORAGE_KEY, String(farmId));
+    } catch {
+      /* almacenamiento no disponible */
     }
   };
+
+  const canWrite = activeFarm ? activeFarm.role !== "VIEWER" : false;
 
   return (
     <FarmContext.Provider
@@ -48,8 +42,9 @@ export function FarmProvider({ children }) {
         farms,
         activeFarm,
         changeFarm,
-        refreshFarms: loadFarms,
-        loadingFarms,
+        canWrite,
+        refreshFarms: refreshSession,
+        loadingFarms: checking,
       }}
     >
       {children}
@@ -57,6 +52,7 @@ export function FarmProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useFarm() {
   const context = useContext(FarmContext);
   if (!context) {

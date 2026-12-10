@@ -680,3 +680,49 @@ export const calculateBuySellMargin = ({
     breakEvenCostPerKgGained,
   };
 };
+
+/**
+ * CONTROL DE PLAUSIBILIDAD DE PESAJES
+ * Detecta lecturas biológicamente imposibles (errores de balanza, de tipeo o
+ * de caravana) antes de que contaminen GDPV, alertas y promedios.
+ * Devuelve null si el pesaje es plausible, o el motivo si no lo es.
+ */
+export const WEIGHING_LIMITS = {
+  minWeightKg: 15,
+  maxWeightKg: 1500,
+  maxGdpvGramsDay: 2500,
+  minGdpvGramsDay: -1500,
+  shortIntervalDays: 7,
+  maxShortIntervalChange: 0.08,
+};
+
+export const assessWeighingPlausibility = ({
+  weight,
+  previousWeight = null,
+  daysElapsed = null,
+  limits = WEIGHING_LIMITS,
+}) => {
+  if (!(weight >= limits.minWeightKg) || weight > limits.maxWeightKg) {
+    return `Peso fuera de rango (${weight} kg; admitido ${limits.minWeightKg}–${limits.maxWeightKg} kg)`;
+  }
+  if (previousWeight === null || !daysElapsed) return null;
+
+  // Pesajes muy próximos: el llenado digestivo mueve el peso varios kilos,
+  // así que se compara la diferencia relativa y no la ganancia diaria.
+  if (daysElapsed < limits.shortIntervalDays) {
+    const change = Math.abs(weight - previousWeight) / previousWeight;
+    if (change > limits.maxShortIntervalChange) {
+      return `Diferencia implausible: ${(change * 100).toFixed(1)}% en ${daysElapsed} día(s) respecto del pesaje anterior (${previousWeight} kg)`;
+    }
+    return null;
+  }
+
+  const gdpv = ((weight - previousWeight) * 1000) / daysElapsed;
+  if (gdpv > limits.maxGdpvGramsDay) {
+    return `Ganancia implausible: ${Math.round(gdpv)} g/día respecto del pesaje anterior (${previousWeight} kg hace ${daysElapsed} días)`;
+  }
+  if (gdpv < limits.minGdpvGramsDay) {
+    return `Pérdida implausible: ${Math.round(gdpv)} g/día respecto del pesaje anterior (${previousWeight} kg hace ${daysElapsed} días)`;
+  }
+  return null;
+};

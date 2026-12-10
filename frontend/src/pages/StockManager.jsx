@@ -3,18 +3,16 @@ import { useFarm } from "../context/FarmContext";
 import { getFarmStock, adjustStock } from "../services/stock.service";
 import AddStockModal from "../components/AddStockModal";
 import {
-  Package,
   Plus,
   Minus,
   AlertCircle,
   RefreshCw,
   AlertTriangle,
   PlusCircle,
-  DollarSign,
 } from "lucide-react";
 
 export default function StockManager() {
-  const { activeFarm } = useFarm();
+  const { activeFarm, canWrite } = useFarm();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -40,10 +38,11 @@ export default function StockManager() {
 
   const handleAdjust = async (id, delta) => {
     try {
+      setError(null);
       await adjustStock(id, delta, "Ajuste rápido manual");
       fetchStock();
     } catch (err) {
-      alert(err.response?.data?.message || err.message);
+      setError(err.message);
     }
   };
 
@@ -88,6 +87,7 @@ export default function StockManager() {
         </div>
 
         <div style={{ display: "flex", gap: "0.5rem" }}>
+          {canWrite && (
           <button
             onClick={() => setIsModalOpen(true)}
             style={{
@@ -106,6 +106,7 @@ export default function StockManager() {
           >
             <PlusCircle size={16} /> + Nuevo Insumo
           </button>
+          )}
           <button
             onClick={fetchStock}
             style={{
@@ -260,6 +261,7 @@ export default function StockManager() {
                         })}
                       </td>
                       <td style={{ textAlign: "right" }}>
+                        {canWrite && (
                         <div style={{ display: "inline-flex", gap: "0.3rem" }}>
                           <button
                             onClick={() => handleAdjust(item.id, -1)}
@@ -288,6 +290,7 @@ export default function StockManager() {
                             <Plus size={14} />
                           </button>
                         </div>
+                        )}
                       </td>
                     </tr>
                   );

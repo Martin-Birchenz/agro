@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createPlot, createCampaign } from "../services/agriculture.service";
-import { Layers, CheckCircle2, AlertCircle, X } from "lucide-react";
+import { Layers, AlertCircle, X } from "lucide-react";
 
 export default function CreatePlotModal({
   isOpen,
@@ -12,7 +12,7 @@ export default function CreatePlotModal({
   const [surfaceHa, setSurfaceHa] = useState("");
   const [soilType, setSoilType] = useState("Argiudol Típico");
   const [cropType, setCropType] = useState("SOJA_1RA");
-  const [seasonYear, setSeasonYear] = useState("2026/2027");
+  const [seasonYear] = useState("2026/2027");
   const [targetYield, setTargetYield] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
