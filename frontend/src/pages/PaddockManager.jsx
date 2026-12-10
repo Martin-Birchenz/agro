@@ -3,27 +3,23 @@ import {
   getPaddocksList,
   getPaddockMetrics,
   getPaddockMovements,
-  createPaddock,
   moveAnimalPaddock,
 } from "../services/paddock.service";
 import { getZootechnicalAlerts } from "../services/alert.service";
 import { useFarm } from "../context/FarmContext";
 import Notice from "../components/ui/Notice";
+import PaddockFormModal from "../components/PaddockFormModal";
+import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowRightLeft,
   CheckCircle2,
+  History,
+  Map as MapIcon,
+  Pencil,
   Plus,
-  X,
 } from "lucide-react";
-
-const EMPTY_PADDOCK = {
-  name: "",
-  surfaceHa: "",
-  availableForageKgHa: 3500,
-  grazingEfficiencyPercent: 55,
-  paddockType: "POTRERO",
-};
+import { PADDOCK_TYPE_LABELS, RESOURCE_LABELS } from "../constants/grazing";
 
 export default function PaddockManager() {
   const { activeFarm, canWrite } = useFarm();
@@ -41,10 +37,7 @@ export default function PaddockManager() {
   const [movingId, setMovingId] = useState(null);
 
   // Estado para el modal de nuevo potrero
-  const [showModal, setShowModal] = useState(false);
-  const [modalLoading, setModalLoading] = useState(false);
-  const [modalError, setModalError] = useState(null);
-  const [newPaddock, setNewPaddock] = useState(EMPTY_PADDOCK);
+  const [paddockModal, setPaddockModal] = useState(null); // {} alta · { paddock } edición
 
   // Potreros del establecimiento activo
   const loadPaddocks = useCallback(
@@ -120,29 +113,6 @@ export default function PaddockManager() {
     }
   };
 
-  const handleCreatePaddock = async (e) => {
-    e.preventDefault();
-    setModalLoading(true);
-    setModalError(null);
-    try {
-      const created = await createPaddock({
-        farmId,
-        name: newPaddock.name.trim(),
-        surfaceHa: Number(newPaddock.surfaceHa),
-        availableForageKgHa: Number(newPaddock.availableForageKgHa),
-        grazingEfficiencyPercent: Number(newPaddock.grazingEfficiencyPercent),
-        paddockType: newPaddock.paddockType,
-      });
-      setShowModal(false);
-      setNewPaddock(EMPTY_PADDOCK);
-      await loadPaddocks(created?.id ?? null);
-    } catch (err) {
-      setModalError(err.message);
-    } finally {
-      setModalLoading(false);
-    }
-  };
-
   return (
     <div>
       {/* Cabecera y acciones */}
@@ -158,7 +128,7 @@ export default function PaddockManager() {
       >
         <div>
           <h1 style={{ fontSize: "1.5rem", fontWeight: 700 }}>
-            Monitoreo de Potreros y Pastoreo
+            Potreros
           </h1>
           <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>
             {activeFarm?.name} · {paddocks.length} potrero(s)
@@ -184,7 +154,7 @@ export default function PaddockManager() {
 
           {canWrite && (
           <button
-            onClick={() => setShowModal(true)}
+            onClick={() => setPaddockModal({})}
             style={{
               display: "flex",
               alignItems: "center",
@@ -218,6 +188,38 @@ export default function PaddockManager() {
           {canWrite && " Creá el primero con «Nuevo Potrero»."}
         </div>
       )}
+
+      {currentPaddockId && (() => {
+        const current = paddocks.find((p) => p.id === currentPaddockId);
+        if (!current) return null;
+        return (
+          <div className="card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", padding: "0.85rem 1.1rem" }}>
+            <div style={{ fontSize: "0.9rem" }}>
+              <strong>{current.name}</strong>
+              <span className="field-hint">
+                {" "}· {PADDOCK_TYPE_LABELS[current.paddock_type]}
+                {current.parent_name ? ` de ${current.parent_name}` : ""} · {Number(current.surface_ha).toLocaleString("es-AR")} ha
+                {current.resource_type ? ` · ${current.resource_detail || RESOURCE_LABELS[current.resource_type]}` : ""}
+                {current.target_rest_days ? ` · descanso objetivo ${current.target_rest_days} días` : ""}
+                {current.has_geometry ? "" : " · sin dibujar en el mapa"}
+              </span>
+            </div>
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              <Link to={`/pastoreo?potrero=${current.id}`} className="btn btn-secondary btn-sm">
+                <History size={13} /> Historial de uso
+              </Link>
+              <Link to="/mapa" className="btn btn-secondary btn-sm">
+                <MapIcon size={13} /> Mapa
+              </Link>
+              {canWrite && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPaddockModal({ paddock: current })}>
+                  <Pencil size={13} /> Editar datos
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Alertas Tempranas */}
       {alertsData && (
@@ -492,200 +494,17 @@ export default function PaddockManager() {
         </>
       )}
 
-      {/* Modal para Crear Potrero */}
-      {showModal && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0,0,0,0.5)",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            zIndex: 1000,
+      {paddockModal && (
+        <PaddockFormModal
+          farmId={farmId}
+          paddock={paddockModal.paddock ?? null}
+          parents={paddocks.filter((p) => p.paddock_type === "POTRERO")}
+          onClose={() => setPaddockModal(null)}
+          onSaved={async () => {
+            await loadPaddocks(paddockModal.paddock?.id ?? null);
+            if (paddockModal.paddock) loadMetrics(paddockModal.paddock.id);
           }}
-        >
-          <div
-            style={{
-              background: "#fff",
-              padding: "2rem",
-              borderRadius: "8px",
-              width: "90%",
-              maxWidth: "500px",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: "1rem",
-              }}
-            >
-              <h3 style={{ fontSize: "1.2rem", fontWeight: 700 }}>
-                Nuevo Potrero
-              </h3>
-              <button
-                onClick={() => setShowModal(false)}
-                style={{
-                  border: "none",
-                  background: "transparent",
-                  cursor: "pointer",
-                }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleCreatePaddock}
-              style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
-            >
-              <Notice type="error">{modalError}</Notice>
-              <div>
-                <label className="metric-label">Nombre del Potrero</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Ej: Potrero 3 - Pastura Consociada"
-                  value={newPaddock.name}
-                  onChange={(e) =>
-                    setNewPaddock({ ...newPaddock, name: e.target.value })
-                  }
-                  style={{
-                    width: "100%",
-                    padding: "0.5rem",
-                    borderRadius: "4px",
-                    border: "1px solid var(--border-color)",
-                    marginTop: "0.25rem",
-                  }}
-                />
-              </div>
-
-              <div>
-                <label className="metric-label">Superficie Total (ha)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  required
-                  placeholder="Ej: 30"
-                  value={newPaddock.surfaceHa}
-                  onChange={(e) =>
-                    setNewPaddock({ ...newPaddock, surfaceHa: e.target.value })
-                  }
-                  style={{
-                    width: "100%",
-                    padding: "0.5rem",
-                    borderRadius: "4px",
-                    border: "1px solid var(--border-color)",
-                    marginTop: "0.25rem",
-                  }}
-                />
-              </div>
-
-              <div>
-                <label className="metric-label">
-                  Biomasa Disponible (kg MS/ha)
-                </label>
-                <input
-                  type="number"
-                  required
-                  value={newPaddock.availableForageKgHa}
-                  onChange={(e) =>
-                    setNewPaddock({
-                      ...newPaddock,
-                      availableForageKgHa: e.target.value,
-                    })
-                  }
-                  style={{
-                    width: "100%",
-                    padding: "0.5rem",
-                    borderRadius: "4px",
-                    border: "1px solid var(--border-color)",
-                    marginTop: "0.25rem",
-                  }}
-                />
-              </div>
-
-              <div>
-                <label className="metric-label">Tipo</label>
-                <select
-                  value={newPaddock.paddockType}
-                  onChange={(e) => setNewPaddock({ ...newPaddock, paddockType: e.target.value })}
-                  style={{ width: "100%", padding: "0.5rem", marginTop: "0.25rem" }}
-                >
-                  <option value="POTRERO">Potrero (pastoreo)</option>
-                  <option value="CORRAL">Corral (feedlot)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="metric-label">% Eficiencia de Pastoreo</label>
-                <input
-                  type="number"
-                  max="100"
-                  min="1"
-                  required
-                  value={newPaddock.grazingEfficiencyPercent}
-                  onChange={(e) =>
-                    setNewPaddock({
-                      ...newPaddock,
-                      grazingEfficiencyPercent: e.target.value,
-                    })
-                  }
-                  style={{
-                    width: "100%",
-                    padding: "0.5rem",
-                    borderRadius: "4px",
-                    border: "1px solid var(--border-color)",
-                    marginTop: "0.25rem",
-                  }}
-                />
-              </div>
-
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: "0.5rem",
-                  marginTop: "1rem",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  style={{
-                    padding: "0.5rem 1rem",
-                    border: "1px solid var(--border-color)",
-                    background: "#fff",
-                    borderRadius: "4px",
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  disabled={modalLoading}
-                  style={{
-                    padding: "0.5rem 1rem",
-                    background: "var(--agro-green)",
-                    color: "#fff",
-                    border: "none",
-                    borderRadius: "4px",
-                    cursor: "pointer",
-                    fontWeight: 600,
-                  }}
-                >
-                  {modalLoading ? "Guardando..." : "Crear Potrero"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        />
       )}
     </div>
   );
