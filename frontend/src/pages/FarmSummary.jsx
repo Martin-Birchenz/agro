@@ -15,15 +15,11 @@ import ChartCard from "../components/ui/ChartCard";
 import Notice from "../components/ui/Notice";
 import { SERIES, SINGLE, PREVIOUS, CURRENT, GRID, AXIS_TEXT, SURFACE } from "../constants/chartColors";
 import { localDateValue, formatInt } from "../utils/format";
+import { StatTile, ChartTooltip, ChartLegend } from "../components/ui/ChartParts";
+import { STOCK_SERIES, monthLabel } from "../constants/charts";
 
 /** Series de la evolución: los grupos se pliegan en 5 para que se distingan. */
-const EVOLUTION_SERIES = [
-  { key: "vacas", label: "Vacas madre y CUT", groups: ["VACA_MADRE", "CUT"] },
-  { key: "reposicion", label: "Reposición", groups: ["REPOSICION"] },
-  { key: "crias", label: "Crías al pie", groups: ["CRIA_AL_PIE"] },
-  { key: "recria", label: "Recría y engorde", groups: ["RECRIA", "ENGORDE"] },
-  { key: "toros", label: "Toros y otros", groups: ["TORO", "OTRO"] },
-];
+const EVOLUTION_SERIES = STOCK_SERIES;
 
 const FLOW_ROWS = [
   ["nacimientos", "Nacimientos"],
@@ -33,11 +29,6 @@ const FLOW_ROWS = [
   ["ventas", "Ventas"],
 ];
 
-const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-const monthLabel = (key) => {
-  const [y, m] = key.split("-");
-  return `${MONTHS[Number(m) - 1]} ${y.slice(2)}`;
-};
 const fmtDay = (d) => {
   const [y, m, day] = d.split("-");
   return `${day}/${m}/${y}`;
@@ -60,47 +51,8 @@ function periodFor(preset, custom) {
   }
 }
 
-function StatTile({ label, value, sub, delta }) {
-  return (
-    <div className="stat-tile">
-      <div className="stat-label">{label}</div>
-      <div className="stat-value">{value}</div>
-      {delta !== undefined && delta !== null && <div className="stat-delta">{delta}</div>}
-      {sub && <div className="stat-sub">{sub}</div>}
-    </div>
-  );
-}
 
-function ChartTooltip({ active, payload, label, formatLabel }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="chart-tooltip">
-      <div style={{ fontWeight: 700, marginBottom: "0.25rem" }}>{formatLabel ? formatLabel(label) : label}</div>
-      {payload
-        .slice()
-        .reverse()
-        .map((p) => (
-          <div key={p.dataKey}>
-            <span className="swatch" style={{ background: p.color ?? p.fill }} />
-            {p.name}: <strong>{formatInt(p.value)}</strong>
-          </div>
-        ))}
-    </div>
-  );
-}
 
-function Legend({ items }) {
-  return (
-    <div className="chart-legend">
-      {items.map((i) => (
-        <span key={i.label}>
-          <span className="swatch" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 3, background: i.color, marginRight: 6, verticalAlign: -1 }} />
-          {i.label}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 export default function FarmSummary() {
   const { activeFarm } = useFarm();
@@ -291,7 +243,7 @@ export default function FarmSummary() {
               rows: evolution.map((m) => [monthLabel(m.month), ...EVOLUTION_SERIES.map((x) => formatInt(m[x.key])), formatInt(m.total)]),
             }}
           >
-            <Legend items={EVOLUTION_SERIES.map((x, i) => ({ label: x.label, color: SERIES[i] }))} />
+            <ChartLegend items={EVOLUTION_SERIES.map((x, i) => ({ label: x.label, color: SERIES[i] }))} />
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={evolution} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke={GRID} />
@@ -361,7 +313,7 @@ export default function FarmSummary() {
                 rows: flows.map((f) => [f.label, formatInt(f.anterior), formatInt(f.actual), signed(f.actual - f.anterior)]),
               }}
             >
-              <Legend
+              <ChartLegend
                 items={[
                   { label: "Período anterior", color: PREVIOUS },
                   { label: "Período actual", color: CURRENT },
