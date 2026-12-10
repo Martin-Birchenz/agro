@@ -103,13 +103,37 @@ events (todo lo que pasa, fechado, anulable) ──► herd_movements (+/- cabez
 | Recuento | ajuste por la diferencia |
 | Cambio de potrero, Tratamiento, Mixer, Lluvia, Apertura/cierre de parcela, Novedad | sin efecto en el stock |
 
-**Adjuntos**: `storage.service.js` con driver local (`STORAGE_DIR`). Se
+**Adjuntos**: `storage.service.js` con driver local (`STORAGE_DIR`) o S3/R2
+(`STORAGE_DRIVER=s3`). Se
 descargan solo con sesión y acceso al establecimiento. Tipos admitidos: JPG,
 PNG, WEBP, HEIC y PDF; 10 MB por archivo, 5 por carga.
 
+## Recorridas y tareas (Fase 2)
+
+- **Recorrida** (`visits`): visita a un establecimiento con fecha y hora,
+  responsable, estado (borrador/finalizada) y comentarios generales. Guarda
+  quién la creó y quién la modificó por última vez.
+- **Filas por sección** (`visit_items`): stock de hacienda, pastoreo, feedlot,
+  reservas forrajeras, próximos trabajos ganaderos y agrícolas, ventas previstas
+  y novedades. Columnas comunes; qué columnas usa y exige cada sección lo define
+  `schemas/visit.schema.js`. Al editar, las filas existentes conservan su id
+  (y el vínculo con su tarea).
+- **Aplicar conteo**: el stock contado con lote asignado se registra como
+  eventos de recuento en la bitácora (una sola vez por recorrida).
+- **Generar tareas**: cada próximo trabajo crea una tarea (idempotente; vacunas,
+  desparasitaciones y tratamientos quedan como tareas de sanidad).
+- **PDF**: `visitPdf.service.js` (pdfkit) arma un informe A4 con todas las
+  secciones; el botón Imprimir abre ese mismo PDF.
+- **Tareas** (`tasks`): tipo, prioridad, estado, fecha, responsable (usuario con
+  acceso o nombre libre), lote y potrero. Al completarse registra quién y
+  cuándo; una tarea de sanidad puede cerrarse registrando el tratamiento en la
+  bitácora (`completion_event_id`).
+
 ## Fechas
 
-Todas las fechas se guardan en **UTC** (la conexión fija `time_zone = '+00:00'`).
+Las columnas `DATE` (fecha prevista, vencimiento) se leen como texto
+`AAAA-MM-DD` para que no se corran un día por la zona horaria. Las fechas con
+hora se guardan en **UTC** (la conexión fija `time_zone = '+00:00'`).
 El frontend convierte a hora local para mostrar y al cargar. Los filtros por
 día de la bitácora envían instantes calculados en hora local (inicio del día y
 fin exclusivo).

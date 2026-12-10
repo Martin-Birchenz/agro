@@ -62,8 +62,15 @@ Se despliega después de la Fase 0 (o junto con ella):
 1. `npm run migrate` aplica `004_herd_groups_events`: categorías ampliadas,
    lotes, bitácora, libro de hacienda y adjuntos. Los traslados ya registrados
    pasan a la bitácora y se elimina `animal_movements`.
-2. Definir `STORAGE_DIR` en un disco persistente para las fotos y archivos.
-   Si el hosting no tiene disco persistente, implementar antes el driver S3/R2
-   (ver `backend/src/services/storage.service.js`).
+2. Configurar el almacenamiento de fotos y archivos: Cloudflare R2
+   (recomendado, ver `docs/almacenamiento-r2.md`) o `STORAGE_DIR` en un disco
+   persistente.
 3. Crear los lotes de cada establecimiento y cargar su hacienda inicial con un
    evento de **Recuento** por categoría (queda como punto de partida del stock).
+
+## Fase 2 — Recorridas veterinarias y tareas
+
+1. `npm run migrate` aplica `005_visits_tasks` (recorridas, filas por sección y
+   tareas). No modifica datos existentes.
+2. No requiere variables nuevas. Si los adjuntos van a R2, verificar con
+   `npm run storage:check`.
