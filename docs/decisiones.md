@@ -80,19 +80,29 @@
 | 44 | Los excedentes de forraje no se acumulan para el mes siguiente | Criterio conservador: el pasto que no se come se pierde o se reserva | Modelar diferimiento en pie |
 | 45 | El historial real de la proyección incluye solo la hacienda por lotes | La hacienda con caravana no tiene historial de altas y bajas | Llevar altas y bajas de la hacienda caravaneada al libro de hacienda |
 
+## Decisiones de la Fase 7
+
+| # | Decisión | Motivo | Revisable |
+| --- | --- | --- | --- |
+| 46 | El propietario da de alta a las personas con un enlace de activación; no hay registro libre | El acceso a los datos de un campo lo decide su dueño | Invitaciones por mail con aceptación |
+| 47 | El mail es opcional; los enlaces se pueden compartir por WhatsApp | En el campo el canal habitual es WhatsApp y no todos tienen un SMTP | — |
+| 48 | Cambiar la contraseña invalida las sesiones anteriores | Si una contraseña se filtró, cambiarla tiene que cortar el acceso | — |
+| 49 | Sin conexión se cargan eventos de la bitácora; el resto de las pantallas solo se consultan | La carga del día a día (nacimientos, muertes, traslados, lluvias) es lo que pasa en el campo | Recorridas y pesadas de lote sin conexión |
+| 50 | Cola local en `localStorage` en vez de IndexedDB | Los registros son chicos y la implementación es simple y robusta | IndexedDB si se suman fotos sin conexión |
+| 51 | La importación KML se interpreta en el navegador | El servidor recibe GeoJSON ya validado; no hace falta otra librería en el backend | — |
+
 ## Pendientes conocidos
 
-- Pantalla de administración de usuarios y establecimientos.
+- Alta y edición de establecimientos desde la pantalla (hoy por base de datos).
+- Importar potreros desde Shapefile (monitores de siembra); KML y KMZ ya se importan.
+- Fotos y adjuntos cargados sin conexión.
 - Historial de movimientos de stock visible en la interfaz (la API ya lo expone: `GET /api/admin/stock/:id/movements`).
-- Recuperación de contraseña.
 - Las calculadoras de `/calculadoras` muestran 5 de los 14 módulos que expone la API.
 - Estilos inline en las pantallas existentes: migrar progresivamente a las clases de `main.css`.
 - La página comercial (`/promo`) no se modificó.
 - Edición de un evento ya cargado (hoy se anula y se vuelve a cargar).
-- Carga sin conexión desde el celular (cola local y sincronización).
 - Fotos adjuntas a una recorrida (hoy los adjuntos van en los eventos de la bitácora).
 - Notificaciones de tareas vencidas o asignadas (email o WhatsApp).
 - Corrección de una carga de mixer (hoy se anula y se vuelve a cargar).
-- Importar potreros desde KML o Shapefile (Google Earth, monitores de siembra).
 - Capas satelitales con índices de vegetación (NDVI) sobre los potreros.
 - Lectura automática de la balanza del mixer (preparado: la carga guarda kg teóricos y reales).
