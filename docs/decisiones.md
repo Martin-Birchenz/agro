@@ -59,6 +59,17 @@
 | 33 | La conversión solo cuenta el período con ración registrada | Evita atribuir a la ración la ganancia hecha a pasto | Sumar el pasto estimado (cadena forrajera, Fase 6) |
 | 34 | El costo por kg producido es solo alimento | Sanidad, mano de obra y estructura no están cargados por lote | Costeo completo del lote |
 
+## Decisiones de la Fase 5
+
+| # | Decisión | Motivo | Revisable |
+| --- | --- | --- | --- |
+| 35 | Formas en GeoJSON dentro de columnas `JSON`, sin tipos espaciales de MySQL | Portable (MySQL 8 en Aiven, MariaDB local) y estándar para mapas y satélite | Pasar a `GEOMETRY` con índice espacial si hacen falta consultas geográficas |
+| 36 | Leaflet + Geoman (libres) con imágenes de Esri y OpenStreetMap | Sin costo ni clave; dibujo y edición de vértices en español | Proveedor de teselas pago para uso comercial intenso |
+| 37 | La parcela es un potrero hijo (un nivel) | Reusa traslados, ocupación e historial sin tablas nuevas | — |
+| 38 | Las estadías se calculan desde la bitácora, no se guardan | Una sola fuente de verdad; anular un traslado corrige todo | Guardarlas si el cálculo se vuelve lento con años de datos |
+| 39 | Consumo de 10 kg MS por EV y día para estimar días de pastoreo | Mismo criterio que la franja diaria existente | Coeficiente editable por establecimiento |
+| 40 | Lotes agrícolas y potreros siguen en tablas separadas; ambos se dibujan en el mismo mapa | Unificarlos cambia agricultura sin beneficio inmediato | Unificar si aparecen rotaciones agrícola-ganaderas |
+
 ## Pendientes conocidos
 
 - Pantalla de administración de usuarios y establecimientos.
@@ -72,4 +83,6 @@
 - Fotos adjuntas a una recorrida (hoy los adjuntos van en los eventos de la bitácora).
 - Notificaciones de tareas vencidas o asignadas (email o WhatsApp).
 - Corrección de una carga de mixer (hoy se anula y se vuelve a cargar).
+- Importar potreros desde KML o Shapefile (Google Earth, monitores de siembra).
+- Capas satelitales con índices de vegetación (NDVI) sobre los potreros.
 - Lectura automática de la balanza del mixer (preparado: la carga guarda kg teóricos y reales).
