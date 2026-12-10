@@ -64,10 +64,55 @@ participar en promedios, alertas y GDPV.
 | `weighings.created_by`, `voided_*` | Quién cargó y quién anuló cada pesaje |
 | `animals.needs_review` | Animales dados de alta automáticamente por una balanza |
 
+## Lotes y bitácora de eventos (Fase 1)
+
+```
+herd_groups (lote, en un potrero)
+events (todo lo que pasa, fechado, anulable) ──► herd_movements (+/- cabezas por lote y categoría)
+                                            └──► event_attachments (fotos, PDF)
+```
+
+- **Stock por lote** = suma de `herd_movements` de eventos no anulados. Nunca se
+  edita un saldo: se registra el hecho (nacimiento, muerte, ingreso, egreso,
+  cambio de lote, destete, cambio de categoría o recuento).
+- **Recuento**: guarda lo contado y genera una línea de ajuste por la
+  diferencia; el evento conserva el stock previo y la diferencia.
+- **Stock negativo**: ningún evento ni anulación puede dejar un lote con
+  cabezas negativas en una categoría.
+- **Anulación**: revierte el efecto en el stock, la ubicación (cambio de
+  potrero: solo el más reciente) y el insumo descontado (tratamiento). Los
+  eventos del sistema (pesajes, potreros nuevos, ubicaciones migradas) se
+  corrigen desde su origen.
+- **Hacienda caravaneada** (`animals`) se sigue individualmente y **no** suma
+  al stock de los lotes. La carga del potrero suma ambas.
+- **Categorías**: `stock_group` agrupa para los resúmenes (vacas madre,
+  reposición, CUT, crías al pie, recría, engorde, toros). Las crías al pie
+  tienen EV 0 porque su consumo está en el coeficiente de la vaca en lactancia.
+- **Integraciones**: traslados individuales, alta de animales, pesajes
+  (manuales y por balanza) y potreros nuevos generan su evento. La bitácora es
+  la única fuente de los traslados (`animal_movements` se migró y eliminó).
+
+| Tipo | Efecto en el stock |
+| --- | --- |
+| Nacimiento | + crías al pie |
+| Muerte, Egreso/venta | − cabezas |
+| Ingreso | + cabezas |
+| Cambio de lote | − en origen, + en destino |
+| Destete | crías al pie → categoría de recría (mismo u otro lote) |
+| Cambio de categoría | categoría A → categoría B |
+| Recuento | ajuste por la diferencia |
+| Cambio de potrero, Tratamiento, Mixer, Lluvia, Apertura/cierre de parcela, Novedad | sin efecto en el stock |
+
+**Adjuntos**: `storage.service.js` con driver local (`STORAGE_DIR`). Se
+descargan solo con sesión y acceso al establecimiento. Tipos admitidos: JPG,
+PNG, WEBP, HEIC y PDF; 10 MB por archivo, 5 por carga.
+
 ## Fechas
 
 Todas las fechas se guardan en **UTC** (la conexión fija `time_zone = '+00:00'`).
-El frontend convierte a hora local para mostrar y al cargar.
+El frontend convierte a hora local para mostrar y al cargar. Los filtros por
+día de la bitácora envían instantes calculados en hora local (inicio del día y
+fin exclusivo).
 
 ## Dispositivos (IoT)
 
