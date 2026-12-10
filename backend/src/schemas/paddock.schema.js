@@ -1,17 +1,48 @@
 import { z } from "zod";
+import { areaGeometrySchema } from "./map.schema.js";
 
-export const createPaddockSchema = z.object({
-  farmId: z.number().int().positive("Seleccioná un establecimiento"),
-  name: z
-    .string()
-    .trim()
-    .min(3, "El nombre del potrero debe tener al menos 3 caracteres")
-    .max(100),
+export const PADDOCK_TYPES = ["POTRERO", "CORRAL", "PARCELA"];
+export const RESOURCE_TYPES = ["PASTURA", "VERDEO", "CAMPO_NATURAL", "MONTE", "CANADA", "RASTROJO", "OTRO"];
+
+const paddockFields = {
+  name: z.string().trim().min(3, "El nombre del potrero debe tener al menos 3 caracteres").max(100),
   surfaceHa: z.number().positive("La superficie debe ser mayor a 0").max(100000),
-  availableForageKgHa: z.number().nonnegative().max(30000).default(3500.0),
-  grazingEfficiencyPercent: z.number().min(1).max(100).default(55.0),
-  paddockType: z.enum(["POTRERO", "CORRAL"]).default("POTRERO"),
-});
+  availableForageKgHa: z.number().nonnegative().max(30000),
+  grazingEfficiencyPercent: z.number().min(1).max(100),
+  paddockType: z.enum(PADDOCK_TYPES),
+  parentPaddockId: z.number().int().positive().nullable(),
+  resourceType: z.enum(RESOURCE_TYPES).nullable(),
+  resourceDetail: z.string().trim().max(100).nullable(),
+  targetRestDays: z.number().int().min(1).max(730).nullable(),
+  geometry: areaGeometrySchema.nullable(),
+};
+
+const parcelNeedsParent = (p) => p.paddockType !== "PARCELA" || p.parentPaddockId;
+
+export const createPaddockSchema = z
+  .object({
+    farmId: z.number().int().positive("Seleccioná un establecimiento"),
+    ...paddockFields,
+    surfaceHa: paddockFields.surfaceHa.optional(),
+    availableForageKgHa: paddockFields.availableForageKgHa.default(3500.0),
+    grazingEfficiencyPercent: paddockFields.grazingEfficiencyPercent.default(55.0),
+    paddockType: paddockFields.paddockType.default("POTRERO"),
+    parentPaddockId: paddockFields.parentPaddockId.default(null),
+    resourceType: paddockFields.resourceType.default(null),
+    resourceDetail: paddockFields.resourceDetail.default(null),
+    targetRestDays: paddockFields.targetRestDays.default(null),
+    geometry: paddockFields.geometry.default(null),
+  })
+  .refine((p) => p.surfaceHa !== undefined || p.geometry, {
+    message: "Indicá la superficie o dibujá el potrero en el mapa",
+    path: ["surfaceHa"],
+  })
+  .refine(parcelNeedsParent, { message: "Indicá a qué potrero pertenece la parcela", path: ["parentPaddockId"] });
+
+export const updatePaddockSchema = z
+  .object({ ...paddockFields, isActive: z.boolean() })
+  .partial()
+  .refine((p) => Object.keys(p).length > 0, "No hay cambios para guardar");
 
 export const moveAnimalSchema = z.object({
   newPaddockId: z.coerce.number().int().positive("Seleccioná el potrero de destino"),
