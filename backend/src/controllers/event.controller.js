@@ -192,6 +192,12 @@ export const downloadAttachment = async (req, res, next) => {
       "SELECT original_name, mime_type, size_bytes, storage_key FROM event_attachments WHERE id = ?",
       [attachmentId],
     );
+    let stream;
+    try {
+      stream = await storage.getStream(file.storage_key);
+    } catch {
+      throw new DomainError("El archivo no está disponible", 404);
+    }
     res.setHeader("Content-Type", file.mime_type);
     res.setHeader("Content-Length", file.size_bytes);
     res.setHeader(
@@ -199,8 +205,7 @@ export const downloadAttachment = async (req, res, next) => {
       `inline; filename*=UTF-8''${encodeURIComponent(file.original_name)}`,
     );
     res.setHeader("X-Content-Type-Options", "nosniff");
-    const stream = storage.createReadStream(file.storage_key);
-    stream.on("error", () => next(new DomainError("El archivo no está disponible", 404)));
+    stream.on("error", () => res.destroy());
     stream.pipe(res);
   } catch (error) {
     next(error);

@@ -14,6 +14,9 @@ const pool = mysql.createPool({
   queueLimit: 0,
   timezone: "Z",
   decimalNumbers: true,
+  // Las columnas DATE (sin hora) se devuelven como 'AAAA-MM-DD': convertirlas
+  // a Date en UTC las corría un día al mostrarlas en hora argentina.
+  dateStrings: ["DATE"],
 });
 
 // Todas las fechas se guardan en UTC. Sin esto, NOW()/CURDATE() usaban la zona

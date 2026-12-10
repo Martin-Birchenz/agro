@@ -89,6 +89,8 @@ const OWNER_LOOKUPS = {
   herdGroup: "SELECT farm_id FROM herd_groups WHERE id = ?",
   event: "SELECT farm_id FROM events WHERE id = ?",
   attachment: "SELECT farm_id FROM event_attachments WHERE id = ?",
+  visit: "SELECT farm_id FROM visits WHERE id = ?",
+  task: "SELECT farm_id FROM tasks WHERE id = ?",
 };
 
 const ENTITY_LABEL = {
@@ -102,6 +104,8 @@ const ENTITY_LABEL = {
   herdGroup: "Lote",
   event: "Evento",
   attachment: "Adjunto",
+  visit: "Recorrida",
+  task: "Tarea",
 };
 
 /** Resuelve el establecimiento dueño de una entidad y verifica acceso. */

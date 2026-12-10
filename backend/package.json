@@ -10,13 +10,15 @@
     "user:create": "node scripts/create-user.js",
     "device:create": "node scripts/create-device.js",
     "test": "vitest run",
-    "weighings:audit": "node scripts/audit-weighings.js"
+    "weighings:audit": "node scripts/audit-weighings.js",
+    "storage:check": "node scripts/check-storage.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.8",
@@ -24,9 +26,11 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
     "mysql2": "^3.24.6",
+    "pdfkit": "^0.21.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "aws-sdk-client-mock": "^4.1.0",
     "nodemon": "^3.1.14",
     "supertest": "^7.3.2",
     "vitest": "^5.1.2"
