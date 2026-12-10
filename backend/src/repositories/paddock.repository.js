@@ -27,7 +27,7 @@ class PaddockRepository {
 
   async getPaddocksByFarm(farmId) {
     const [rows] = await pool.execute(
-      `SELECT p.id, p.farm_id, p.name, p.surface_ha, p.available_forage_kg_ha,
+      `SELECT p.id, p.farm_id, p.name, p.paddock_type, p.surface_ha, p.available_forage_kg_ha,
               p.grazing_efficiency_percent,
               (SELECT COUNT(*) FROM animals a WHERE a.paddock_id = p.id AND a.is_active = 1) AS head_count
        FROM paddocks p WHERE p.farm_id = ? ORDER BY p.id ASC`,
@@ -36,11 +36,11 @@ class PaddockRepository {
     return rows;
   }
 
-  async createPaddock({ farmId, name, surfaceHa, availableForageKgHa, grazingEfficiencyPercent }) {
+  async createPaddock({ farmId, name, surfaceHa, availableForageKgHa, grazingEfficiencyPercent, paddockType = "POTRERO" }) {
     const [result] = await pool.execute(
-      `INSERT INTO paddocks (farm_id, name, surface_ha, available_forage_kg_ha, grazing_efficiency_percent)
-       VALUES (?, ?, ?, ?, ?)`,
-      [farmId, name, surfaceHa, availableForageKgHa, grazingEfficiencyPercent],
+      `INSERT INTO paddocks (farm_id, name, paddock_type, surface_ha, available_forage_kg_ha, grazing_efficiency_percent)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [farmId, name, paddockType, surfaceHa, availableForageKgHa, grazingEfficiencyPercent],
     );
     return result.insertId;
   }

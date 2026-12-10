@@ -31,8 +31,8 @@ export const createStockItem = async (data, userId = null) => {
     await connection.beginTransaction();
     const [result] = await connection.query(
       `INSERT INTO stock_items
-       (farm_id, name, category, unit_of_measure, current_quantity, min_quantity_alert, cost_per_unit_usd)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+       (farm_id, name, category, unit_of_measure, current_quantity, min_quantity_alert, cost_per_unit_usd, dry_matter_percent)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         data.farmId,
         data.name,
@@ -41,6 +41,7 @@ export const createStockItem = async (data, userId = null) => {
         data.currentQuantity,
         data.minQuantityAlert,
         data.costPerUnitUsd,
+        data.dryMatterPercent ?? null,
       ],
     );
     await connection.query(
@@ -64,7 +65,7 @@ export const createStockItem = async (data, userId = null) => {
  */
 export const applyStockMovement = async (
   connection,
-  { stockItemId, delta, movementType, reason = null, laborId = null, userId = null },
+  { stockItemId, delta, movementType, reason = null, laborId = null, feedLoadId = null, userId = null },
 ) => {
   const [items] = await connection.query(
     "SELECT current_quantity, name, unit_of_measure FROM stock_items WHERE id = ? FOR UPDATE",
@@ -88,9 +89,9 @@ export const applyStockMovement = async (
     stockItemId,
   ]);
   await connection.query(
-    `INSERT INTO stock_movements (stock_item_id, movement_type, quantity_delta, quantity_after, reason, labor_id, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [stockItemId, movementType, delta, newQuantity, reason, laborId, userId],
+    `INSERT INTO stock_movements (stock_item_id, movement_type, quantity_delta, quantity_after, reason, labor_id, feed_load_id, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [stockItemId, movementType, delta, newQuantity, reason, laborId, feedLoadId, userId],
   );
 
   return { previousQuantity: Number(item.current_quantity), newQuantity };

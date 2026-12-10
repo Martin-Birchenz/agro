@@ -10,6 +10,7 @@ export const createPaddockSchema = z.object({
   surfaceHa: z.number().positive("La superficie debe ser mayor a 0").max(100000),
   availableForageKgHa: z.number().nonnegative().max(30000).default(3500.0),
   grazingEfficiencyPercent: z.number().min(1).max(100).default(55.0),
+  paddockType: z.enum(["POTRERO", "CORRAL"]).default("POTRERO"),
 });
 
 export const moveAnimalSchema = z.object({

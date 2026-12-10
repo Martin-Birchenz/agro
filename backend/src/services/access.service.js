@@ -91,6 +91,10 @@ const OWNER_LOOKUPS = {
   attachment: "SELECT farm_id FROM event_attachments WHERE id = ?",
   visit: "SELECT farm_id FROM visits WHERE id = ?",
   task: "SELECT farm_id FROM tasks WHERE id = ?",
+  diet: "SELECT farm_id FROM diets WHERE id = ?",
+  feedLoad: "SELECT farm_id FROM feed_loads WHERE id = ?",
+  groupWeighing: `SELECT g.farm_id FROM group_weighings w
+                  JOIN herd_groups g ON g.id = w.group_id WHERE w.id = ?`,
 };
 
 const ENTITY_LABEL = {
@@ -106,6 +110,9 @@ const ENTITY_LABEL = {
   attachment: "Adjunto",
   visit: "Recorrida",
   task: "Tarea",
+  diet: "Dieta",
+  feedLoad: "Carga de mixer",
+  groupWeighing: "Pesada",
 };
 
 /** Resuelve el establecimiento dueño de una entidad y verifica acceso. */
