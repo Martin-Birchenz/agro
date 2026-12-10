@@ -1,5 +1,6 @@
 import { Outlet } from "react-router-dom";
-import { LogOut } from "lucide-react";
+import { useState } from "react";
+import { LogOut, Menu } from "lucide-react";
 import Sidebar from "./Sidebar";
 import FarmSelector from "../FarmSelector.jsx";
 import { useAuth } from "../../context/AuthContext";
@@ -15,15 +16,27 @@ const ROLE_LABEL = {
 export default function MainLayout() {
   const { user, logout } = useAuth();
   const { activeFarm } = useFarm();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <div className="app-container">
-      <Sidebar />
+      <Sidebar open={menuOpen} onNavigate={() => setMenuOpen(false)} />
+      {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />}
       <div className="main-content">
         <header className="topbar">
-          <FarmSelector />
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", minWidth: 0 }}>
+            <button
+              type="button"
+              className="icon-button mobile-only"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Abrir menú"
+            >
+              <Menu size={22} />
+            </button>
+            <FarmSelector />
+          </div>
           <div style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}>
-            <div style={{ textAlign: "right", lineHeight: 1.25 }}>
+            <div className="hide-mobile" style={{ textAlign: "right", lineHeight: 1.25 }}>
               <div style={{ fontSize: "0.85rem", fontWeight: 600 }}>{user?.fullName}</div>
               {activeFarm?.role && (
                 <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>

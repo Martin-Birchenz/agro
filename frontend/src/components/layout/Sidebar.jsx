@@ -6,10 +6,12 @@ import {
   Calculator,
   MapPin,
   Sparkles,
+  CalendarDays,
+  Users,
 } from "lucide-react";
 import BrandLogo from "../BrandLogo";
 
-export default function Sidebar() {
+export default function Sidebar({ open = false, onNavigate }) {
   const linkStyle = ({ isActive }) => ({
     display: "flex",
     alignItems: "center",
@@ -36,6 +38,8 @@ export default function Sidebar() {
 
   return (
     <aside
+      className={`app-sidebar ${open ? "is-open" : ""}`}
+      onClick={(e) => e.target.closest("a") && onNavigate?.()}
       style={{
         width: "248px",
         minHeight: "100vh",
@@ -66,6 +70,14 @@ export default function Sidebar() {
                 gap: "0.25rem",
               }}
             >
+              <NavLink to="/actividad" style={linkStyle}>
+                <CalendarDays size={17} />
+                <span>Actividad Diaria</span>
+              </NavLink>
+              <NavLink to="/rodeo" style={linkStyle}>
+                <Users size={17} />
+                <span>Rodeo y Lotes</span>
+              </NavLink>
               <NavLink to="/potreros" style={linkStyle}>
                 <MapPin size={17} />
                 <span>Potreros y Pastoreo</span>
