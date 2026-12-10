@@ -1,11 +1,10 @@
 import paddockService from "../services/paddock.service.js";
-import pool from "../config/db.js";
 import paddockRepository from "../repositories/paddock.repository.js";
-import { moveAnimalSchema } from "../schemas/paddock.schema.js";
+import { moveAnimalSchema, createPaddockSchema, updatePaddockSchema } from "../schemas/paddock.schema.js";
 import { assertFarmAccess, assertEntityAccess } from "../services/access.service.js";
 import { READ, WRITE } from "../config/auth.js";
 import { sendSuccess } from "../middlewares/response.middleware.js";
-import { getPaddockOccupancy, insertEventRow } from "../services/event.service.js";
+import { getPaddockOccupancy } from "../services/event.service.js";
 
 class PaddockController {
   async getMetrics(req, res, next) {
@@ -49,7 +48,7 @@ class PaddockController {
   async getAll(req, res, next) {
     try {
       const { farmId } = await assertFarmAccess(req, req.query.farmId, READ);
-      const paddocks = await paddockRepository.getPaddocksByFarm(farmId);
+      const paddocks = await paddockRepository.getPaddocksByFarm(farmId, { includeInactive: req.query.includeInactive === "true" });
       return sendSuccess(res, paddocks, "Listado de potreros obtenido con éxito");
     } catch (error) {
       next(error);
@@ -58,26 +57,30 @@ class PaddockController {
 
   async create(req, res, next) {
     try {
-      await assertFarmAccess(req, req.body.farmId, WRITE);
-      const insertId = await paddockRepository.createPaddock(req.body);
-      await insertEventRow(
-        pool,
-        req.body.farmId,
-        "NUEVO_POTRERO",
-        new Date().toISOString(),
-        {
-          paddock_id: insertId,
-          value_numeric: req.body.surfaceHa,
-          value_unit: "ha",
-          description: `Alta del potrero ${req.body.name}`,
-        },
-        { userId: req.user.id, source: "SISTEMA" },
-      );
-      return sendSuccess(res, { id: insertId, ...req.body }, "Potrero creado con éxito", 201);
+      const data = createPaddockSchema.parse(req.body);
+      await assertFarmAccess(req, data.farmId, WRITE);
+      const { id, surfaceHa } = await paddockService.createPaddock(data, req.user.id);
+      const { geometry: _g, ...rest } = data;
+      return sendSuccess(res, { id, ...rest, surfaceHa }, "Potrero creado con éxito", 201);
     } catch (error) {
       next(error);
     }
   }
+
+  async update(req, res, next) {
+    try {
+      const paddockId = Number(req.params.paddockId);
+      const changes = updatePaddockSchema.parse(req.body);
+      await assertEntityAccess(req, "paddock", paddockId, WRITE);
+      await paddockService.updatePaddock(paddockId, changes);
+      const paddock = await paddockRepository.getPaddock(paddockId);
+      const { geometry: _g, ...rest } = paddock;
+      return sendSuccess(res, rest, "Potrero actualizado");
+    } catch (error) {
+      next(error);
+    }
+  }
+
 }
 
 export default new PaddockController();

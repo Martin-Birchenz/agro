@@ -46,8 +46,9 @@ async function loadReferences(conn, farmId, input) {
   }
   for (const key of ["paddockId", "toPaddockId"]) {
     if (!input[key]) continue;
-    const [rows] = await conn.query("SELECT id, farm_id, name FROM paddocks WHERE id = ?", [input[key]]);
+    const [rows] = await conn.query("SELECT id, farm_id, name, is_active FROM paddocks WHERE id = ?", [input[key]]);
     if (!rows[0] || rows[0].farm_id !== farmId) throw fail("El potrero no pertenece a este establecimiento");
+    if (key === "toPaddockId" && !rows[0].is_active) throw fail(`El potrero ${rows[0].name} está dado de baja`);
     refs[key] = rows[0];
   }
   for (const key of ["categoryId", "toCategoryId"]) {
@@ -391,6 +392,11 @@ export async function voidEvent(eventId, reason, userId) {
         event.paddock_id,
         entityId,
       ]);
+      // Si el traslado cumplía una rotación planificada, la rotación vuelve a quedar pendiente
+      await conn.query(
+        "UPDATE grazing_plans SET status = 'PLANIFICADA', executed_event_id = NULL WHERE executed_event_id = ?",
+        [eventId],
+      );
     }
 
     const details = typeof event.details === "string" ? JSON.parse(event.details) : event.details;

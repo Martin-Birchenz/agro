@@ -95,3 +95,23 @@ Se despliega después de la Fase 0 (o junto con ella):
    tener cargado su **% de materia seca** (Galpón e Insumos). Un insumo que se
    mide en unidades (p. ej. rollos) aparece en Reservas pero no entra en dietas.
 
+## Fase 5 — Mapas, potreros y pastoreo
+
+1. `npm run migrate` aplica `008_maps_grazing`. Agrega:
+   - formas en GeoJSON en potreros y lotes agrícolas;
+   - parcelas dentro de potreros, recurso forrajero y descanso objetivo;
+   - aguadas, instalaciones y caminos;
+   - rotaciones planificadas.
+
+   No modifica datos existentes y tiene reversión.
+2. **Frontend**: hay dependencias nuevas (`leaflet`, `react-leaflet`,
+   `@geoman-io/leaflet-geoman-free`). Corré `npm install` antes de compilar.
+3. **Mapas de fondo**: el mapa satelital usa las imágenes públicas de Esri
+   (World Imagery) y el de calles usa OpenStreetMap. Las dos fuentes son
+   gratuitas y exigen citar el origen, cosa que el mapa ya hace. No requieren
+   clave. Para un uso comercial intenso, conviene contratar un proveedor de
+   teselas (Esri, Mapbox o MapTiler) y cambiar la URL en `pages/FarmMap.jsx`.
+4. Para empezar a usarlo:
+   - ubicá el campo con «Ir a» (latitud y longitud) y tocá «Guardar vista»;
+   - dibujá los potreros existentes desde «Sin dibujar» en el panel lateral.
+

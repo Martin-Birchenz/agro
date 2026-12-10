@@ -8,8 +8,110 @@ import pool from "../config/db.js";
 import { DomainError } from "../middlewares/error.middleware.js";
 import { createEvent } from "./event.service.js";
 import herdRepository from "../repositories/herd.repository.js";
+import { insertEventRow } from "./event.service.js";
+import { areaHa } from "../utils/geo.js";
+
+const round2 = (n) => Math.round(n * 100) / 100;
+
+/** Superficie a guardar: la indicada o, si no, la del dibujo. */
+function surfaceFrom(surfaceHa, geometry) {
+  if (surfaceHa !== undefined && surfaceHa !== null) return surfaceHa;
+  const ha = round2(areaHa(geometry));
+  if (!(ha > 0)) throw new DomainError("El dibujo no tiene superficie: revisá la forma", 422);
+  return ha;
+}
 
 class PaddockService {
+  /** Valida el potrero padre de una parcela: mismo campo, activo y que no sea otra parcela. */
+  async #checkParent(conn, farmId, parentId, selfId = null) {
+    if (!parentId) return;
+    if (parentId === selfId) throw new DomainError("Un potrero no puede contenerse a sí mismo", 422);
+    const parent = await paddockRepository.getPaddock(parentId, conn);
+    if (!parent || parent.farm_id !== farmId || !parent.is_active) {
+      throw new DomainError("El potrero padre no existe en este establecimiento", 422);
+    }
+    if (parent.paddock_type === "PARCELA") {
+      throw new DomainError("Una parcela no puede dividirse en otras parcelas", 422);
+    }
+  }
+
+  async createPaddock(data, userId) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await this.#checkParent(conn, data.farmId, data.parentPaddockId);
+      const surfaceHa = surfaceFrom(data.surfaceHa, data.geometry);
+      const parentPaddockId = data.paddockType === "PARCELA" ? data.parentPaddockId : null;
+      const id = await paddockRepository.createPaddock({ ...data, surfaceHa, parentPaddockId }, conn);
+      await insertEventRow(
+        conn,
+        data.farmId,
+        "NUEVO_POTRERO",
+        new Date().toISOString(),
+        {
+          paddock_id: id,
+          value_numeric: surfaceHa,
+          value_unit: "ha",
+          description: `Alta ${data.paddockType === "PARCELA" ? "de la parcela" : data.paddockType === "CORRAL" ? "del corral" : "del potrero"} ${data.name}`,
+        },
+        { userId, source: "SISTEMA" },
+      );
+      await conn.commit();
+      return { id, surfaceHa };
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    } finally {
+      conn.release();
+    }
+  }
+
+  async updatePaddock(paddockId, changes) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      const current = await paddockRepository.getPaddock(paddockId, conn);
+      const type = changes.paddockType ?? current.paddock_type;
+      const update = { ...changes };
+
+      if (type === "PARCELA") {
+        const parentId = changes.parentPaddockId !== undefined ? changes.parentPaddockId : current.parent_paddock_id;
+        if (!parentId) throw new DomainError("Indicá a qué potrero pertenece la parcela", 422);
+        await this.#checkParent(conn, current.farm_id, parentId, paddockId);
+        const [[children]] = await conn.query(
+          "SELECT COUNT(*) AS n FROM paddocks WHERE parent_paddock_id = ? AND is_active = 1",
+          [paddockId],
+        );
+        if (children.n > 0) throw new DomainError("Este potrero tiene parcelas: no puede ser una parcela", 422);
+      } else if (changes.paddockType !== undefined || changes.parentPaddockId !== undefined) {
+        update.parentPaddockId = null;
+      }
+
+      if (changes.geometry && changes.surfaceHa === undefined) {
+        update.surfaceHa = surfaceFrom(undefined, changes.geometry);
+      }
+
+      if (changes.isActive === false && current.is_active) {
+        const [[busy]] = await conn.query(
+          `SELECT (SELECT COUNT(*) FROM herd_groups WHERE paddock_id = ? AND is_active = 1)
+                + (SELECT COUNT(*) FROM animals WHERE paddock_id = ? AND is_active = 1) AS n,
+                  (SELECT COUNT(*) FROM paddocks WHERE parent_paddock_id = ? AND is_active = 1) AS children`,
+          [paddockId, paddockId, paddockId],
+        );
+        if (busy.n > 0) throw new DomainError("El potrero tiene hacienda: trasladala antes de darlo de baja", 422);
+        if (busy.children > 0) throw new DomainError("Dá de baja primero las parcelas del potrero", 422);
+      }
+
+      await paddockRepository.updatePaddock(paddockId, update, conn);
+      await conn.commit();
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    } finally {
+      conn.release();
+    }
+  }
+
   async getPaddockMetrics(paddockId) {
     const data = await paddockRepository.getPaddockWithHerd(paddockId);
     if (!data) return null;

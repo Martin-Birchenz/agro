@@ -13,6 +13,7 @@ import { herdRouter, eventRouter, attachmentRouter } from "./routes/event.routes
 import { visitRouter, taskRouter } from "./routes/visit.routes.js";
 import summaryRoutes from "./routes/summary.routes.js";
 import { feedingRouter, productionRouter } from "./routes/feeding.routes.js";
+import { mapRouter, grazingRouter } from "./routes/map.routes.js";
 import { requireAuth } from "./middlewares/auth.middleware.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 
@@ -60,6 +61,8 @@ app.use("/api/tasks", requireAuth, taskRouter);
 app.use("/api/summary", requireAuth, summaryRoutes);
 app.use("/api/feeding", requireAuth, feedingRouter);
 app.use("/api/production", requireAuth, productionRouter);
+app.use("/api/map", requireAuth, mapRouter);
+app.use("/api/grazing", requireAuth, grazingRouter);
 
 app.use(errorHandler);
 

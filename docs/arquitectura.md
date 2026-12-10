@@ -186,6 +186,51 @@ antes de la primera carga repartida al lote. Si el lote se pesó estando a pasto
 y recién después empezó la ración, esa ganancia no se atribuye a la ración y la
 conversión queda vacía hasta la siguiente pesada.
 
+## Mapas, potreros y pastoreo (Fase 5)
+
+**Formas.** Potreros, parcelas, lotes agrícolas y elementos del mapa guardan su
+forma como GeoJSON (WGS84, `[longitud, latitud]`) en una columna `JSON`. Es el
+formato estándar de los mapas web y de los SIG, y lo aceptan los servicios
+satelitales (NDVI, por ejemplo). La superficie se calcula sobre la esfera, con
+el mismo método que Turf.js (`utils/geo.js`, igual en backend y frontend). Al
+dibujar, la superficie calculada se propone y se puede corregir a mano.
+
+- **Parcela**: un potrero de tipo `PARCELA` con `parent_paddock_id`. Tiene un
+  solo nivel: una parcela no se divide. El estado del potrero padre incluye la
+  hacienda que está en sus parcelas.
+- **Elementos** (`map_features`): aguadas e instalaciones son puntos; caminos y
+  alambrados, líneas; "otro" admite cualquier forma. Quitar un elemento es una
+  baja lógica.
+- **Baja de potrero**: `is_active = 0`. No se permite si tiene hacienda o
+  parcelas activas. Tampoco se puede trasladar hacienda a un potrero dado de baja.
+
+**Estadías.** No se guardan: se reconstruyen desde la bitácora (traslados y
+ingresos con potrero de destino), para lotes y para hacienda caravaneada. Así,
+anular un traslado corrige el historial solo.
+
+- Antes del primer traslado, el lote estaba en su potrero inicial desde su
+  primer evento (o desde el alta, si es anterior).
+- Las cabezas y EV de cada estadía salen del libro de hacienda en ese momento.
+
+| Dato | Cálculo |
+| --- | --- |
+| Ocupado | Hay una estadía abierta en el potrero o en sus parcelas |
+| Días de descanso | Hoy − última salida |
+| Listo para entrar | Descanso ≥ descanso objetivo del potrero |
+| Carga | EV presentes ÷ superficie |
+| Forraje estimado | forraje disponible × eficiencia × superficie ÷ (EV × 10 kg MS) − días ocupado |
+| Uso | EV·día/ha: EV promedio de la estadía × días ÷ superficie |
+
+**Rotaciones** (`grazing_plans`): lote, potrero, fecha de entrada y días.
+
+- Un lote no puede tener dos rotaciones superpuestas.
+- Los avisos no bloquean la planificación: descanso insuficiente al entrar,
+  potrero hoy ocupado por otro lote, otro lote planificado en las mismas
+  fechas, fecha de entrada ya pasada.
+- «Mover ahora» registra el traslado (evento `CAMBIO_POTRERO`) y marca la
+  rotación como cumplida. Si después se anula ese traslado, la rotación vuelve
+  a quedar pendiente.
+
 ## Fechas
 
 Las columnas `DATE` (fecha prevista, vencimiento) se leen como texto
