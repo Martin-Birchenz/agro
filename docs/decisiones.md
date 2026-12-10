@@ -49,6 +49,16 @@
 | 28 | El resumen es la pantalla de inicio | Es la vista de situación del establecimiento | — |
 | 29 | Páginas con gráficos y la página comercial se cargan bajo demanda | El paquete inicial bajó de 966 kB a 485 kB | — |
 
+## Decisiones de la Fase 4
+
+| # | Decisión | Motivo | Revisable |
+| --- | --- | --- | --- |
+| 30 | El feedlot se sigue por lote (pesadas de lote), no por animal | Es como se maneja un corral; la hacienda caravaneada sigue con sus pesajes individuales | Pesar un corral desde la balanza animal por animal |
+| 31 | Corral = potrero de tipo "Corral" | Reusa potreros, ocupación y traslados; sin una tabla aparte | — |
+| 32 | La carga de mixer guarda % MS y costo del momento | Los indicadores pasados no cambian al actualizar precios | — |
+| 33 | La conversión solo cuenta el período con ración registrada | Evita atribuir a la ración la ganancia hecha a pasto | Sumar el pasto estimado (cadena forrajera, Fase 6) |
+| 34 | El costo por kg producido es solo alimento | Sanidad, mano de obra y estructura no están cargados por lote | Costeo completo del lote |
+
 ## Pendientes conocidos
 
 - Pantalla de administración de usuarios y establecimientos.
@@ -61,3 +71,5 @@
 - Carga sin conexión desde el celular (cola local y sincronización).
 - Fotos adjuntas a una recorrida (hoy los adjuntos van en los eventos de la bitácora).
 - Notificaciones de tareas vencidas o asignadas (email o WhatsApp).
+- Corrección de una carga de mixer (hoy se anula y se vuelve a cargar).
+- Lectura automática de la balanza del mixer (preparado: la carga guarda kg teóricos y reales).

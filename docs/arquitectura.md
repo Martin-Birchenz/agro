@@ -157,6 +157,35 @@ Los días del período se interpretan en el huso del establecimiento
 **Gráficos** (Recharts, cargado bajo demanda): paleta validada para
 daltonismo, una sola escala por gráfico, leyenda y vista en tabla en cada uno.
 
+## Alimentación, recría y feedlot (Fase 4)
+
+- **Dieta**: ingredientes del galpón (ración, grano o forraje en kg o tn) con su
+  proporción tal cual; deben sumar 100 %. La materia seca y el costo por kg se
+  calculan desde los insumos.
+- **Carga de mixer**: dieta + kilos. Cada ingrediente guarda kg teóricos y kg
+  reales; se descuentan del galpón con movimientos `MIXER` y la carga deja un
+  evento en la bitácora. La carga guarda el % MS y el costo del momento, así los
+  indicadores no cambian si después se actualiza un precio. El reparto a lotes no
+  puede superar lo cargado (tolerancia 0,1 %). Anular una carga devuelve los
+  insumos (movimiento `AJUSTE`) y anula el evento.
+- **Pesada de lote**: cabezas y peso promedio, con los mismos límites biológicos
+  que los pesajes individuales; un valor fuera de rango pide confirmación.
+- **Reservas**: consumo diario = salidas por mixer de los últimos 14 días ÷ 14;
+  autonomía = stock ÷ consumo diario.
+
+| Indicador del lote | Cálculo |
+| --- | --- |
+| Ganancia diaria | (último − primer peso promedio) ÷ días entre ambas pesadas |
+| Kg producidos | Ganancia por cabeza × cabezas actuales |
+| Conversión | kg MS repartidos ÷ kg producidos, en la ventana entre pesadas en la que el lote ya comía ración |
+| Costo por kg producido | Costo del alimento repartido en esa ventana ÷ kg producidos (solo alimento) |
+| Consumo (7 días) | kg MS repartidos en los últimos 7 días ÷ (cabezas × 7), y como % del último peso |
+
+La ventana de conversión arranca en la primera pesada hecha como mucho 7 días
+antes de la primera carga repartida al lote. Si el lote se pesó estando a pasto
+y recién después empezó la ración, esa ganancia no se atribuye a la ración y la
+conversión queda vacía hasta la siguiente pesada.
+
 ## Fechas
 
 Las columnas `DATE` (fecha prevista, vencimiento) se leen como texto

@@ -22,6 +22,8 @@ export const STOCK_CATEGORIES = [
   "VETERINARIA",
   "COMBUSTIBLE",
   "RACION",
+  "GRANO",
+  "FORRAJE",
 ];
 
 export const createStockItemSchema = z.object({
@@ -39,6 +41,8 @@ export const createStockItemSchema = z.object({
     .default(0),
   minQuantityAlert: z.number().nonnegative().optional().default(0),
   costPerUnitUsd: z.number().nonnegative().optional().default(0),
+  // % de materia seca (insumos de alimentación)
+  dryMatterPercent: z.number().min(1).max(100).nullable().optional(),
 });
 
 export const adjustStockSchema = z.object({

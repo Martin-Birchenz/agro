@@ -7,6 +7,8 @@ import {
   MapPin,
   Sparkles,
   CalendarDays,
+  Wheat,
+  TrendingUp,
   LayoutDashboard,
   ClipboardList,
   ListChecks,
@@ -105,6 +107,14 @@ export default function Sidebar({ open = false, onNavigate }) {
               <NavLink to="/rodeo" style={linkStyle}>
                 <Users size={17} />
                 <span>Rodeo y Lotes</span>
+              </NavLink>
+              <NavLink to="/alimentacion" style={linkStyle}>
+                <Wheat size={17} />
+                <span>Alimentación</span>
+              </NavLink>
+              <NavLink to="/produccion" style={linkStyle}>
+                <TrendingUp size={17} />
+                <span>Recría y Feedlot</span>
               </NavLink>
               <NavLink to="/potreros" style={linkStyle}>
                 <MapPin size={17} />

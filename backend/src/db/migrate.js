@@ -130,10 +130,25 @@ async function status(connection) {
   }
 }
 
+const CONNECTION_HINTS = {
+  ENOTFOUND: "no se encuentra el servidor: revisá DB_HOST o si el servicio está encendido (en Aiven, que figure Running)",
+  ECONNREFUSED: "el servidor rechazó la conexión: revisá que MySQL esté corriendo y el DB_PORT",
+  ETIMEDOUT: "se agotó el tiempo de conexión: revisá la red, el firewall o la lista de IPs permitidas",
+  ER_ACCESS_DENIED_ERROR: "usuario o contraseña incorrectos (DB_USER / DB_PASSWORD)",
+  ER_BAD_DB_ERROR: "la base indicada en DB_NAME no existe",
+};
+
 const isCli = process.argv[1] === fileURLToPath(import.meta.url);
 if (isCli) {
   const command = process.argv[2] || "up";
-  const connection = await createMigrationConnection();
+  let connection;
+  try {
+    connection = await createMigrationConnection();
+  } catch (error) {
+    const host = `${process.env.DB_HOST || "localhost"}:${process.env.DB_PORT || 3306}`;
+    console.error(`✗ No se pudo conectar a la base (${host}): ${CONNECTION_HINTS[error.code] ?? error.message}`);
+    process.exit(1);
+  }
   try {
     if (command === "up") await migrateUp(connection);
     else if (command === "down") await migrateDown(connection);

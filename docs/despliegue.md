@@ -82,3 +82,16 @@ Se despliega después de la Fase 0 (o junto con ella):
 2. Opcional: `APP_TZ_OFFSET` si el establecimiento no está en el huso -03:00.
 3. Para que los indicadores reproductivos tengan datos, registrar el tacto como
    **Cambio de categoría** de "Vaca servida" a "Vaca preñada" o "Vaca vacía".
+
+## Fase 4 — Alimentación, recría y feedlot
+
+1. `npm run migrate` aplica `007_feeding_feedlot`:
+   - agrega las categorías de insumo "Grano" y "Forraje" y el % de materia seca;
+   - agrega el tipo de potrero (Potrero / Corral), con "Potrero" por defecto;
+   - crea dietas, cargas de mixer con su reparto y pesadas de lote;
+   - agrega el movimiento de stock `MIXER`.
+   No modifica datos existentes y tiene reversión (`007_feeding_feedlot.down.sql`).
+2. Para usar las dietas, los insumos de alimento deben medirse en **kg o tn** y
+   tener cargado su **% de materia seca** (Galpón e Insumos). Un insumo que se
+   mide en unidades (p. ej. rollos) aparece en Reservas pero no entra en dietas.
+
