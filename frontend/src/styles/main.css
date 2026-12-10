@@ -749,3 +749,106 @@ textarea:focus {
     grid-column: span 2;
   }
 }
+
+/* ---------- Resumen ---------- */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1.5rem;
+}
+
+.stat-tile {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 0.95rem 1.1rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-tile .stat-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.stat-tile .stat-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--forest-950);
+  line-height: 1.2;
+  margin: 0.2rem 0 0.15rem;
+}
+
+.stat-tile .stat-sub {
+  font-size: 0.78rem;
+  color: var(--text-light);
+}
+
+.stat-delta {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.hero-figure {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--forest-950);
+  letter-spacing: -0.02em;
+}
+
+.chart-tooltip {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 0.55rem 0.7rem;
+  box-shadow: var(--shadow-md);
+  font-size: 0.8rem;
+  color: var(--text-main);
+}
+
+.chart-tooltip .swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 0.35rem;
+  vertical-align: -1px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  font-size: 0.8rem;
+  color: var(--text-main);
+  margin-bottom: 0.5rem;
+}
+
+.section-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin: 0 0 0.6rem;
+}
+
+/* Resumen en celulares (va al final para prevalecer sobre las reglas generales) */
+@media (max-width: 768px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+  .stat-tile {
+    padding: 0.75rem 0.85rem;
+  }
+  .stat-tile .stat-value {
+    font-size: 1.35rem;
+  }
+  .hero-figure {
+    font-size: 2.5rem;
+  }
+}

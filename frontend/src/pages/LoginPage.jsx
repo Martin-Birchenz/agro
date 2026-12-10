@@ -14,7 +14,7 @@ export default function LoginPage() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const destination = location.state?.from?.pathname || "/potreros";
+  const destination = location.state?.from?.pathname || "/resumen";
   if (user) return <Navigate to={destination} replace />;
 
   const handleSubmit = async (e) => {
