@@ -11,6 +11,7 @@ import adminRoutes from "./routes/admin.routes.js";
 import agricultureRoutes from "./routes/agriculture.routes.js";
 import { herdRouter, eventRouter, attachmentRouter } from "./routes/event.routes.js";
 import { visitRouter, taskRouter } from "./routes/visit.routes.js";
+import summaryRoutes from "./routes/summary.routes.js";
 import { requireAuth } from "./middlewares/auth.middleware.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 
@@ -55,6 +56,7 @@ app.use("/api/events", requireAuth, eventRouter);
 app.use("/api/attachments", requireAuth, attachmentRouter);
 app.use("/api/visits", requireAuth, visitRouter);
 app.use("/api/tasks", requireAuth, taskRouter);
+app.use("/api/summary", requireAuth, summaryRoutes);
 
 app.use(errorHandler);
 

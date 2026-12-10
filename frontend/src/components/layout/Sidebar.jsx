@@ -7,6 +7,7 @@ import {
   MapPin,
   Sparkles,
   CalendarDays,
+  LayoutDashboard,
   ClipboardList,
   ListChecks,
   Users,
@@ -72,6 +73,10 @@ export default function Sidebar({ open = false, onNavigate }) {
                 gap: "0.25rem",
               }}
             >
+              <NavLink to="/resumen" style={linkStyle}>
+                <LayoutDashboard size={17} />
+                <span>Resumen</span>
+              </NavLink>
               <NavLink to="/actividad" style={linkStyle}>
                 <CalendarDays size={17} />
                 <span>Actividad Diaria</span>

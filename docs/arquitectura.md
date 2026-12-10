@@ -129,6 +129,34 @@ PNG, WEBP, HEIC y PDF; 10 MB por archivo, 5 por carga.
   cuándo; una tarea de sanidad puede cerrarse registrando el tratamiento en la
   bitácora (`completion_event_id`).
 
+## Resumen del establecimiento (Fase 3)
+
+`GET /api/summary?farmId&from&to` (por defecto, los últimos 12 meses).
+
+- **Stock actual** = lotes (libro de hacienda) + hacienda con caravana activa.
+- **Variación del período** y **evolución mensual**: solo lotes, reconstruidos
+  desde el libro de hacienda al cierre de cada mes. La hacienda con caravana no
+  tiene historial de bajas y queda fuera de esas series.
+- **Movimientos** del período (nacimientos, destetes, muertes, ingresos, ventas)
+  comparados con el período anterior de igual duración.
+
+| Indicador | Cálculo |
+| --- | --- |
+| Preñez al tacto | Pasajes a "Vaca preñada" ÷ (a "Vaca preñada" + a "Vaca vacía") por cambio de categoría en el período |
+| Vacas preñadas hoy | Vacas preñadas ÷ vacas madre actuales |
+| Parición / destete | Nacimientos o destetes ÷ vacas entoradas (diagnosticadas al tacto); sin tacto, ÷ vacas madre al inicio |
+| Mortandad | Muertes ÷ stock promedio de los lotes (inicio y fin); crías: muertes de crías ÷ nacimientos |
+| Reposición | Vaquillonas ÷ vacas madre |
+| Toros cada 100 vientres | Toros ÷ (vacas madre + CUT) × 100 |
+| Carga | EV totales ÷ superficie de potreros |
+| Ganancia diaria | Promedio de GDPV de pesajes válidos con intervalo ≥ 7 días y dentro de los límites biológicos |
+
+Los días del período se interpretan en el huso del establecimiento
+(`APP_TZ_OFFSET`, por defecto `-03:00`).
+
+**Gráficos** (Recharts, cargado bajo demanda): paleta validada para
+daltonismo, una sola escala por gráfico, leyenda y vista en tabla en cada uno.
+
 ## Fechas
 
 Las columnas `DATE` (fecha prevista, vencimiento) se leen como texto

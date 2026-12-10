@@ -74,3 +74,11 @@ Se despliega después de la Fase 0 (o junto con ella):
    tareas). No modifica datos existentes.
 2. No requiere variables nuevas. Si los adjuntos van a R2, verificar con
    `npm run storage:check`.
+
+## Fase 3 — Resumen del establecimiento
+
+1. `npm run migrate` aplica `006_reproductive_categories` (agrega "Vaca servida"
+   y "Vaca vacía"). No modifica datos existentes.
+2. Opcional: `APP_TZ_OFFSET` si el establecimiento no está en el huso -03:00.
+3. Para que los indicadores reproductivos tengan datos, registrar el tacto como
+   **Cambio de categoría** de "Vaca servida" a "Vaca preñada" o "Vaca vacía".

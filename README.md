@@ -48,7 +48,7 @@ Con una base vacía, cargá antes al menos un cliente y un establecimiento
 
 ## Documentación
 
-- [Despliegue (Fases 0 a 2)](docs/despliegue.md): pasos para actualizar producción.
+- [Despliegue (Fases 0 a 3)](docs/despliegue.md): pasos para actualizar producción.
 - [Arquitectura y modelo de datos](docs/arquitectura.md): establecimientos, roles, pesajes, trazabilidad.
 - [Registro de decisiones y pendientes](docs/decisiones.md)
 - [Almacenamiento de fotos en Cloudflare R2](docs/almacenamiento-r2.md)

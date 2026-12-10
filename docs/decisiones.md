@@ -38,6 +38,17 @@
 | 22 | Responsable de tarea: usuario con acceso o nombre libre | Encargados y peones suelen no tener usuario | — |
 | 23 | Almacenamiento de adjuntos S3-compatible, recomendado Cloudflare R2 | Sin costo de salida de datos y con capa gratuita | — |
 
+## Decisiones de la Fase 3
+
+| # | Decisión | Motivo | Revisable |
+| --- | --- | --- | --- |
+| 24 | Categorías "Vaca servida" y "Vaca vacía"; el tacto se registra como cambio de categoría | Permite calcular la preñez con lo que ya se carga en la actividad diaria | Un evento "Tacto" específico |
+| 25 | Parición y destete sobre vacas entoradas (tacto) o, sin tacto, sobre vacas al inicio | Convención habitual del sector; evita indicadores vacíos | — |
+| 26 | Mortandad sobre el stock promedio del período | El stock inicial puede ser 0 si la hacienda se cargó durante el período | — |
+| 27 | La ganancia diaria promedio excluye pesajes fuera de los límites biológicos | Los pesajes erróneos sin anular distorsionaban el promedio | — |
+| 28 | El resumen es la pantalla de inicio | Es la vista de situación del establecimiento | — |
+| 29 | Páginas con gráficos y la página comercial se cargan bajo demanda | El paquete inicial bajó de 966 kB a 485 kB | — |
+
 ## Pendientes conocidos
 
 - Pantalla de administración de usuarios y establecimientos.
