@@ -279,6 +279,37 @@ reconstrucción mensual del Resumen (solo lotes) y la proyección arranca en «H
 Las parcelas y los corrales no suman oferta: la parcela es parte de su potrero
 y el corral no tiene pasto.
 
+## Usuarios y permisos (Fase 7)
+
+- **Equipo** (`/api/team`): lo administra un propietario de toda la organización (membresía `OWNER` sin establecimiento).
+  - Puede dar acceso a una persona con un rol y un alcance (todos los campos o uno), sumar otros accesos, cambiar roles y quitar accesos.
+  - La organización nunca se queda sin propietario: no se puede quitar ni bajar de rol al último.
+- **Alta de una persona nueva**: se crea su usuario con una contraseña aleatoria y un **enlace de activación** de un solo uso (7 días) para que elija la suya. El enlace se envía por mail si hay SMTP; si no, el propietario lo copia o lo manda por WhatsApp.
+- **Recuperación**: «¿Olvidaste tu contraseña?» manda un enlace de 1 hora.
+  - La respuesta es la misma exista o no el email.
+  - Máximo 3 enlaces por hora y por usuario.
+  - El propietario también puede generar un enlace para un miembro.
+- **Enlaces**: en la base se guarda solo el hash SHA-256 del token. Generar uno nuevo invalida los anteriores.
+- **Contraseñas**: mínimo 8 caracteres, con letras y números. Al cambiarla, las sesiones emitidas antes dejan de valer (`users.password_changed_at` contra el `iat` del token).
+
+## Importación de potreros (Fase 7)
+
+- El navegador lee el KML o el KMZ (descomprimido con `fflate`) y toma los polígonos de cada Placemark. Los multipolígonos se conservan; los puntos y las líneas no se importan.
+- Cada forma puede crear un potrero nuevo o dibujar uno existente. La app propone el existente por nombre parecido, y dibujar uno existente actualiza su superficie.
+- `POST /api/paddocks/import` hace todo en una transacción: si una forma falla, no se importa ninguna.
+
+## Carga sin conexión (Fase 7)
+
+- **Aplicación instalable**: manifiesto y service worker (`public/sw.js`).
+  - Las páginas se piden primero a la red y, sin señal, se usa la última versión.
+  - Los archivos de `/assets` (con hash) se guardan al usarse.
+- **Datos para los formularios**: la app guarda la última respuesta de sesión, lotes, categorías, potreros, insumos, bitácora y estado de potreros (`services/api.js`). Sin señal, usa esas copias. Al salir se borran.
+- **Registros**: sin señal, el evento se guarda en el equipo (`utils/offlineQueue.js`, por usuario) con un `clientId` aleatorio.
+  - Se envía al volver la señal, al abrir la app y cada 30 s.
+  - El servidor guarda un solo evento por `clientId` y campo (clave única), así que un reenvío no duplica.
+  - Si el servidor rechaza un registro (por ejemplo, ya no hay cabezas para dar de baja), queda marcado con el motivo para revisarlo o descartarlo.
+  - Los adjuntos necesitan señal.
+
 ## Fechas
 
 Las columnas `DATE` (fecha prevista, vencimiento) se leen como texto

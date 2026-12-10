@@ -15,6 +15,7 @@ import summaryRoutes from "./routes/summary.routes.js";
 import { feedingRouter, productionRouter } from "./routes/feeding.routes.js";
 import { mapRouter, grazingRouter } from "./routes/map.routes.js";
 import { forageRouter, projectionRouter } from "./routes/forage.routes.js";
+import teamRoutes from "./routes/team.routes.js";
 import { requireAuth } from "./middlewares/auth.middleware.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 
@@ -34,6 +35,8 @@ app.use(
       : { exposedHeaders: ["Content-Disposition"] },
   ),
 );
+// Las importaciones de formas (KML) pueden traer muchos vértices
+app.use("/api/paddocks/import", express.json({ limit: "8mb" }));
 app.use(express.json({ limit: "1mb" }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -66,6 +69,7 @@ app.use("/api/map", requireAuth, mapRouter);
 app.use("/api/grazing", requireAuth, grazingRouter);
 app.use("/api/forage", requireAuth, forageRouter);
 app.use("/api/projection", requireAuth, projectionRouter);
+app.use("/api/team", requireAuth, teamRoutes);
 
 app.use(errorHandler);
 

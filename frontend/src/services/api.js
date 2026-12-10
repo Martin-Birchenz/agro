@@ -27,6 +27,29 @@ export const tokenStorage = {
   },
 };
 
+/**
+ * Copia local de las últimas respuestas que necesitan los formularios de
+ * campo (lotes, categorías, potreros, insumos, sesión). Sin señal se usan
+ * estas copias para poder seguir cargando datos.
+ */
+const CACHE_PREFIX = "agro-cache:";
+const CACHEABLE = [/^\/auth\/me$/, /^\/herd\//, /^\/paddocks(\?|$)/, /^\/admin\/farms\/\d+\/(stock|members)/, /^\/events(\?|$)/, /^\/grazing\/status/];
+const cacheKey = (config) => {
+  const params = config.params ? `?${new URLSearchParams(Object.entries(config.params).sort()).toString()}` : "";
+  return `${CACHE_PREFIX}${config.url}${params}`;
+};
+const isCacheable = (config) => config?.method === "get" && config.responseType !== "blob" && CACHEABLE.some((re) => re.test(config.url));
+
+export const clearApiCache = () => {
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith(CACHE_PREFIX))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {
+    /* almacenamiento no disponible */
+  }
+};
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json" },
@@ -41,9 +64,28 @@ api.interceptors.request.use((config) => {
 
 // Desempaqueta { success, data, message } y normaliza los errores
 api.interceptors.response.use(
-  (response) =>
-    response.config.responseType === "blob" ? response : (response.data?.data ?? response.data),
+  (response) => {
+    if (response.config.responseType === "blob") return response;
+    const data = response.data?.data ?? response.data;
+    if (isCacheable(response.config)) {
+      try {
+        localStorage.setItem(cacheKey(response.config), JSON.stringify({ at: Date.now(), data }));
+      } catch {
+        /* sin espacio: se sigue sin copia */
+      }
+    }
+    return data;
+  },
   (error) => {
+    // Sin señal: devolver la última copia guardada, si hay
+    if (!error.response && isCacheable(error.config)) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey(error.config)) ?? "null");
+        if (cached) return Promise.resolve(cached.data);
+      } catch {
+        /* copia ilegible */
+      }
+    }
     const status = error.response?.status;
     const body = error.response?.data;
     const fieldErrors = Array.isArray(body?.errors)

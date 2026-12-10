@@ -301,8 +301,8 @@ export async function insertEventRow(conn, farmId, eventType, occurredAt, row, {
     `INSERT INTO events
      (farm_id, event_type, occurred_at, group_id, to_group_id, paddock_id, to_paddock_id,
       category_id, to_category_id, animal_id, quantity, value_numeric, value_unit,
-      stock_item_id, description, details, source, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      stock_item_id, description, details, source, client_id, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       farmId,
       eventType,
@@ -321,6 +321,7 @@ export async function insertEventRow(conn, farmId, eventType, occurredAt, row, {
       row.description ?? null,
       details,
       source,
+      row.client_id ?? null,
       userId,
     ],
   );
@@ -334,10 +335,19 @@ export async function insertEventRow(conn, farmId, eventType, occurredAt, row, {
 export async function createEvent(input, { userId = null, source = "WEB", connection = null } = {}) {
   return withTransaction(connection, async (conn) => {
     const farmId = Number(input.farmId);
+    // Reenvío de un registro hecho sin conexión: ya se guardó, se devuelve el mismo
+    if (input.clientId) {
+      const [[prev]] = await conn.query(
+        "SELECT id, event_type FROM events WHERE farm_id = ? AND client_id = ?",
+        [farmId, input.clientId],
+      );
+      if (prev) return { id: prev.id, eventType: prev.event_type, lines: [], duplicate: true };
+    }
     const refs = await loadReferences(conn, farmId, input);
     const { row, lines, after } = await buildEvent(conn, input, refs);
     await assertNonNegative(conn, lines);
 
+    if (input.clientId) row.client_id = input.clientId;
     const eventId = await insertEventRow(conn, farmId, input.eventType, input.occurredAt, row, {
       userId,
       source,

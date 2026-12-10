@@ -1,6 +1,6 @@
 import paddockService from "../services/paddock.service.js";
 import paddockRepository from "../repositories/paddock.repository.js";
-import { moveAnimalSchema, createPaddockSchema, updatePaddockSchema } from "../schemas/paddock.schema.js";
+import { moveAnimalSchema, createPaddockSchema, updatePaddockSchema, importPaddocksSchema } from "../schemas/paddock.schema.js";
 import { assertFarmAccess, assertEntityAccess } from "../services/access.service.js";
 import { READ, WRITE } from "../config/auth.js";
 import { sendSuccess } from "../middlewares/response.middleware.js";
@@ -62,6 +62,17 @@ class PaddockController {
       const { id, surfaceHa } = await paddockService.createPaddock(data, req.user.id);
       const { geometry: _g, ...rest } = data;
       return sendSuccess(res, { id, ...rest, surfaceHa }, "Potrero creado con éxito", 201);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async importShapes(req, res, next) {
+    try {
+      const data = importPaddocksSchema.parse(req.body);
+      await assertFarmAccess(req, data.farmId, WRITE);
+      const result = await paddockService.importPaddocks(data.farmId, data.items, req.user.id);
+      return sendSuccess(res, result, "Potreros importados", 201);
     } catch (error) {
       next(error);
     }

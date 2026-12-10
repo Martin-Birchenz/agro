@@ -1,8 +1,25 @@
 import api from "./api";
+import { offlineQueue, newClientId, isNetworkError } from "../utils/offlineQueue";
 
 export const listEvents = (params) => api.get("/events", { params });
 
-export const createEvent = (payload) => api.post("/events", payload);
+/** Envía un evento ya armado (con clientId). Lo usa la sincronización. */
+export const sendEvent = (payload) => api.post("/events", payload);
+
+/**
+ * Registra un evento. Sin conexión, lo guarda en el teléfono y devuelve
+ * { queued: true }: se envía solo al volver la señal.
+ */
+export const createEvent = async (payload, { label } = {}) => {
+  const body = { ...payload, clientId: payload.clientId ?? newClientId() };
+  try {
+    return await sendEvent(body);
+  } catch (err) {
+    if (!isNetworkError(err)) throw err;
+    offlineQueue.add({ clientId: body.clientId, farmId: body.farmId, label: label ?? body.eventType, payload: body });
+    return { queued: true, clientId: body.clientId };
+  }
+};
 
 export const voidEvent = (eventId, reason) => api.post(`/events/${eventId}/void`, { reason });
 
