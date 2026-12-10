@@ -10,6 +10,7 @@ import { createEvent } from "./event.service.js";
 import herdRepository from "../repositories/herd.repository.js";
 import { insertEventRow } from "./event.service.js";
 import { areaHa } from "../utils/geo.js";
+import { assertCurveUsable } from "./forage.service.js";
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
@@ -40,6 +41,7 @@ class PaddockService {
     try {
       await conn.beginTransaction();
       await this.#checkParent(conn, data.farmId, data.parentPaddockId);
+      await assertCurveUsable(data.farmId, data.forageCurveId, conn);
       const surfaceHa = surfaceFrom(data.surfaceHa, data.geometry);
       const parentPaddockId = data.paddockType === "PARCELA" ? data.parentPaddockId : null;
       const id = await paddockRepository.createPaddock({ ...data, surfaceHa, parentPaddockId }, conn);
@@ -72,6 +74,7 @@ class PaddockService {
       await conn.beginTransaction();
       const current = await paddockRepository.getPaddock(paddockId, conn);
       const type = changes.paddockType ?? current.paddock_type;
+      if (changes.forageCurveId) await assertCurveUsable(current.farm_id, changes.forageCurveId, conn);
       const update = { ...changes };
 
       if (type === "PARCELA") {

@@ -13,6 +13,7 @@ const paddockFields = {
   parentPaddockId: z.number().int().positive().nullable(),
   resourceType: z.enum(RESOURCE_TYPES).nullable(),
   resourceDetail: z.string().trim().max(100).nullable(),
+  forageCurveId: z.number().int().positive().nullable(),
   targetRestDays: z.number().int().min(1).max(730).nullable(),
   geometry: areaGeometrySchema.nullable(),
 };
@@ -30,6 +31,7 @@ export const createPaddockSchema = z
     parentPaddockId: paddockFields.parentPaddockId.default(null),
     resourceType: paddockFields.resourceType.default(null),
     resourceDetail: paddockFields.resourceDetail.default(null),
+    forageCurveId: paddockFields.forageCurveId.default(null),
     targetRestDays: paddockFields.targetRestDays.default(null),
     geometry: paddockFields.geometry.default(null),
   })
