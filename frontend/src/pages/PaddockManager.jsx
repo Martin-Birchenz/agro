@@ -22,6 +22,7 @@ const EMPTY_PADDOCK = {
   surfaceHa: "",
   availableForageKgHa: 3500,
   grazingEfficiencyPercent: 55,
+  paddockType: "POTRERO",
 };
 
 export default function PaddockManager() {
@@ -130,6 +131,7 @@ export default function PaddockManager() {
         surfaceHa: Number(newPaddock.surfaceHa),
         availableForageKgHa: Number(newPaddock.availableForageKgHa),
         grazingEfficiencyPercent: Number(newPaddock.grazingEfficiencyPercent),
+        paddockType: newPaddock.paddockType,
       });
       setShowModal(false);
       setNewPaddock(EMPTY_PADDOCK);
@@ -606,6 +608,18 @@ export default function PaddockManager() {
                     marginTop: "0.25rem",
                   }}
                 />
+              </div>
+
+              <div>
+                <label className="metric-label">Tipo</label>
+                <select
+                  value={newPaddock.paddockType}
+                  onChange={(e) => setNewPaddock({ ...newPaddock, paddockType: e.target.value })}
+                  style={{ width: "100%", padding: "0.5rem", marginTop: "0.25rem" }}
+                >
+                  <option value="POTRERO">Potrero (pastoreo)</option>
+                  <option value="CORRAL">Corral (feedlot)</option>
+                </select>
               </div>
 
               <div>

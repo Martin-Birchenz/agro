@@ -19,6 +19,8 @@ import AgricultureManager from "./pages/AgricultureManager";
 // Páginas pesadas (gráficos, página comercial) se cargan bajo demanda
 const FarmSummary = lazy(() => import("./pages/FarmSummary"));
 const PromoLanding = lazy(() => import("./pages/PromoLanding"));
+const Production = lazy(() => import("./pages/Production"));
+const Feeding = lazy(() => import("./pages/Feeding"));
 
 const pageFallback = <div className="card">Cargando…</div>;
 
@@ -54,6 +56,8 @@ export default function App() {
               {/* Ganadería */}
               <Route path="rodeo" element={<HerdGroups />} />
               <Route path="potreros" element={<PaddockManager />} />
+              <Route path="alimentacion" element={<Suspense fallback={pageFallback}><Feeding /></Suspense>} />
+              <Route path="produccion" element={<Suspense fallback={pageFallback}><Production /></Suspense>} />
               <Route path="animales" element={<AnimalFiche />} />
               <Route path="calculadoras" element={<ZootechnicsDashboard />} />
               {/* /laboratorio duplicaba tres calculadoras de /calculadoras */}

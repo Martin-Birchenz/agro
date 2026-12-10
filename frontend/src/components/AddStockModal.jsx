@@ -10,7 +10,12 @@ const CATEGORIES = [
   "VETERINARIA",
   "COMBUSTIBLE",
   "RACION",
+  "GRANO",
+  "FORRAJE",
 ];
+
+// Insumos de alimentación: se usan en dietas y llevan % de materia seca
+const FEED_CATEGORIES = ["RACION", "GRANO", "FORRAJE"];
 
 export default function AddStockModal({ isOpen, onClose, onItemCreated }) {
   const { activeFarm } = useFarm();
@@ -24,9 +29,11 @@ export default function AddStockModal({ isOpen, onClose, onItemCreated }) {
     currentQuantity: "",
     minQuantityAlert: "",
     costPerUnitUsd: "",
+    dryMatterPercent: "",
   });
 
   if (!isOpen) return null;
+  const isFeed = FEED_CATEGORIES.includes(form.category);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -43,6 +50,7 @@ export default function AddStockModal({ isOpen, onClose, onItemCreated }) {
         currentQuantity: parseFloat(form.currentQuantity) || 0,
         minQuantityAlert: parseFloat(form.minQuantityAlert) || 0,
         costPerUnitUsd: parseFloat(form.costPerUnitUsd) || 0,
+        dryMatterPercent: isFeed && form.dryMatterPercent ? parseFloat(form.dryMatterPercent) : null,
       });
 
       onItemCreated();
@@ -54,6 +62,7 @@ export default function AddStockModal({ isOpen, onClose, onItemCreated }) {
         currentQuantity: "",
         minQuantityAlert: "",
         costPerUnitUsd: "",
+        dryMatterPercent: "",
       });
     } catch (err) {
       setError(
@@ -351,6 +360,39 @@ export default function AddStockModal({ isOpen, onClose, onItemCreated }) {
                 }}
               />
             </div>
+            {isFeed && (
+              <div>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: "0.75rem",
+                    color: "#94a3b8",
+                    marginBottom: "0.3rem",
+                  }}
+                >
+                  % Materia seca
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="1"
+                  max="100"
+                  placeholder="Ej.: 88"
+                  value={form.dryMatterPercent}
+                  onChange={(e) => setForm({ ...form, dryMatterPercent: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "0.55rem",
+                    backgroundColor: "#020617",
+                    border: "1px solid #1e293b",
+                    borderRadius: "6px",
+                    color: "#fff",
+                    fontSize: "0.85rem",
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+            )}
           </div>
 
           <div
