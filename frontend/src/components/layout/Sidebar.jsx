@@ -8,6 +8,8 @@ import {
   Sparkles,
   CalendarDays,
   Wheat,
+  Map as MapIcon,
+  CalendarRange,
   TrendingUp,
   LayoutDashboard,
   ClipboardList,
@@ -116,9 +118,17 @@ export default function Sidebar({ open = false, onNavigate }) {
                 <TrendingUp size={17} />
                 <span>Recría y Feedlot</span>
               </NavLink>
+              <NavLink to="/mapa" style={linkStyle}>
+                <MapIcon size={17} />
+                <span>Mapa del campo</span>
+              </NavLink>
+              <NavLink to="/pastoreo" style={linkStyle}>
+                <CalendarRange size={17} />
+                <span>Pastoreo y rotaciones</span>
+              </NavLink>
               <NavLink to="/potreros" style={linkStyle}>
                 <MapPin size={17} />
-                <span>Potreros y Pastoreo</span>
+                <span>Potreros</span>
               </NavLink>
               <NavLink to="/animales" style={linkStyle}>
                 <Beef size={17} />
