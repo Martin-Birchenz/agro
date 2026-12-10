@@ -36,30 +36,72 @@ class PaddockService {
     }
   }
 
+  /** Alta dentro de una transacción abierta (la usan el alta y la importación). */
+  async #insertPaddock(conn, data, userId) {
+    await this.#checkParent(conn, data.farmId, data.parentPaddockId);
+    await assertCurveUsable(data.farmId, data.forageCurveId, conn);
+    const surfaceHa = surfaceFrom(data.surfaceHa, data.geometry);
+    const parentPaddockId = data.paddockType === "PARCELA" ? data.parentPaddockId : null;
+    const id = await paddockRepository.createPaddock({ ...data, surfaceHa, parentPaddockId }, conn);
+    await insertEventRow(
+      conn,
+      data.farmId,
+      "NUEVO_POTRERO",
+      new Date().toISOString(),
+      {
+        paddock_id: id,
+        value_numeric: surfaceHa,
+        value_unit: "ha",
+        description: `Alta ${data.paddockType === "PARCELA" ? "de la parcela" : data.paddockType === "CORRAL" ? "del corral" : "del potrero"} ${data.name}`,
+      },
+      { userId, source: "SISTEMA" },
+    );
+    return { id, surfaceHa };
+  }
+
   async createPaddock(data, userId) {
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
-      await this.#checkParent(conn, data.farmId, data.parentPaddockId);
-      await assertCurveUsable(data.farmId, data.forageCurveId, conn);
-      const surfaceHa = surfaceFrom(data.surfaceHa, data.geometry);
-      const parentPaddockId = data.paddockType === "PARCELA" ? data.parentPaddockId : null;
-      const id = await paddockRepository.createPaddock({ ...data, surfaceHa, parentPaddockId }, conn);
-      await insertEventRow(
-        conn,
-        data.farmId,
-        "NUEVO_POTRERO",
-        new Date().toISOString(),
-        {
-          paddock_id: id,
-          value_numeric: surfaceHa,
-          value_unit: "ha",
-          description: `Alta ${data.paddockType === "PARCELA" ? "de la parcela" : data.paddockType === "CORRAL" ? "del corral" : "del potrero"} ${data.name}`,
-        },
-        { userId, source: "SISTEMA" },
-      );
+      const result = await this.#insertPaddock(conn, data, userId);
       await conn.commit();
-      return { id, surfaceHa };
+      return result;
+    } catch (error) {
+      await conn.rollback();
+      throw error;
+    } finally {
+      conn.release();
+    }
+  }
+
+  /**
+   * Importación (KML/KMZ): cada forma crea un potrero nuevo o se asigna a uno
+   * existente (actualiza su forma y su superficie). Todo o nada.
+   */
+  async importPaddocks(farmId, items, userId) {
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      let created = 0;
+      let updated = 0;
+      for (const [i, item] of items.entries()) {
+        try {
+          if (item.paddockId) {
+            const current = await paddockRepository.getPaddock(item.paddockId, conn);
+            if (!current || current.farm_id !== farmId || !current.is_active) throw new DomainError("el potrero elegido no existe en este campo", 422);
+            await paddockRepository.updatePaddock(item.paddockId, { geometry: item.geometry, surfaceHa: surfaceFrom(undefined, item.geometry) }, conn);
+            updated += 1;
+          } else {
+            await this.#insertPaddock(conn, { farmId, name: item.name, paddockType: item.paddockType ?? "POTRERO", geometry: item.geometry, availableForageKgHa: 3500, grazingEfficiencyPercent: 55 }, userId);
+            created += 1;
+          }
+        } catch (error) {
+          if (error instanceof DomainError) throw new DomainError(`«${item.name}» (fila ${i + 1}): ${error.message}`, error.statusCode ?? 422);
+          throw error;
+        }
+      }
+      await conn.commit();
+      return { created, updated };
     } catch (error) {
       await conn.rollback();
       throw error;

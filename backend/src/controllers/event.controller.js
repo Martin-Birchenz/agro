@@ -121,7 +121,15 @@ export const createEvent = async (req, res, next) => {
   try {
     const data = createEventSchema.parse(req.body);
     await assertFarmAccess(req, data.farmId, WRITE);
-    const result = await eventService.createEvent(data, { userId: req.user.id });
+    let result;
+    try {
+      result = await eventService.createEvent(data, { userId: req.user.id });
+    } catch (error) {
+      // Dos envíos simultáneos del mismo registro: el segundo choca con la clave única
+      if (error.code !== "ER_DUP_ENTRY" || !data.clientId) throw error;
+      result = await eventService.createEvent(data, { userId: req.user.id });
+    }
+    if (result.duplicate) return sendSuccess(res, result, "El registro ya se había guardado", 200);
     return sendSuccess(res, result, "Evento registrado", 201);
   } catch (error) {
     next(error);

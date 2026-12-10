@@ -36,6 +36,8 @@ export const createEventSchema = z.object({
   stockItemId: id.nullish(),
   stockQuantity: z.coerce.number().positive().max(1000000).nullish(),
   description: z.string().trim().max(5000).nullish(),
+  // Generado en el celular para que un registro hecho sin conexión no se duplique al reenviarse
+  clientId: z.string().trim().regex(/^[A-Za-z0-9-]{8,64}$/, "Identificador de carga inválido").nullish(),
   details: z
     .object({
       reason: z.enum(EGRESO_REASONS).optional(),

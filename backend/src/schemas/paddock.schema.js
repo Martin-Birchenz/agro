@@ -51,3 +51,18 @@ export const moveAnimalSchema = z.object({
   movedAt: z.string().datetime({ offset: true }).optional(),
   notes: z.string().trim().max(255).optional(),
 });
+
+export const importPaddocksSchema = z.object({
+  farmId: z.number().int().positive(),
+  items: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(100).transform((n) => (n.length < 3 ? `Potrero ${n}` : n)),
+        geometry: areaGeometrySchema,
+        paddockId: z.number().int().positive().nullish(),
+        paddockType: z.enum(["POTRERO", "CORRAL"]).optional(),
+      }),
+    )
+    .min(1, "No hay formas para importar")
+    .max(500, "Se importan hasta 500 formas por vez"),
+});
