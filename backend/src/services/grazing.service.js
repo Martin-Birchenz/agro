@@ -76,7 +76,7 @@ function headsAt(lines, t) {
 
 async function loadFarmGrazing(farmId, conn = pool) {
   const [paddocks] = await conn.query(
-    `SELECT id, parent_paddock_id, name, paddock_type, surface_ha, resource_type, resource_detail,
+    `SELECT id, parent_paddock_id, name, paddock_type, surface_ha, resource_type, resource_detail, forage_curve_id,
             available_forage_kg_ha, grazing_efficiency_percent, target_rest_days, is_active
      FROM paddocks WHERE farm_id = ? ORDER BY COALESCE(parent_paddock_id, id), parent_paddock_id IS NOT NULL, name`,
     [farmId],
@@ -232,6 +232,7 @@ export async function getGrazingStatus(farmId, now = Date.now()) {
         surfaceHa: Number(p.surface_ha),
         resourceType: p.resource_type,
         resourceDetail: p.resource_detail,
+        forageCurveId: p.forage_curve_id,
         availableForageKgHa: Number(p.available_forage_kg_ha),
         grazingEfficiencyPercent: Number(p.grazing_efficiency_percent),
         targetRestDays: p.target_rest_days,

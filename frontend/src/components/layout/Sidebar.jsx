@@ -10,6 +10,7 @@ import {
   Wheat,
   Map as MapIcon,
   CalendarRange,
+  ChartLine,
   TrendingUp,
   LayoutDashboard,
   ClipboardList,
@@ -129,6 +130,14 @@ export default function Sidebar({ open = false, onNavigate }) {
               <NavLink to="/potreros" style={linkStyle}>
                 <MapPin size={17} />
                 <span>Potreros</span>
+              </NavLink>
+              <NavLink to="/forraje" style={linkStyle}>
+                <Sprout size={17} />
+                <span>Cadena forrajera</span>
+              </NavLink>
+              <NavLink to="/proyeccion" style={linkStyle}>
+                <ChartLine size={17} />
+                <span>Proyección del rodeo</span>
               </NavLink>
               <NavLink to="/animales" style={linkStyle}>
                 <Beef size={17} />

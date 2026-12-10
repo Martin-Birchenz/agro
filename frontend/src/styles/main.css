@@ -1122,3 +1122,76 @@ textarea:focus {
     grid-template-columns: 110px minmax(0, 1fr);
   }
 }
+
+/* ---------- Cadena forrajera y proyección (Fase 6) ---------- */
+.params-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1rem;
+}
+.params-grid fieldset {
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem 0.25rem;
+  margin: 0;
+  min-width: 0;
+}
+.params-grid legend {
+  padding: 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.params-grid .form-field input,
+.params-grid .form-field select {
+  max-width: 110px;
+}
+.month-inputs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.month-inputs label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+.heat-table th,
+.heat-table td {
+  white-space: nowrap;
+}
+.heat-table select {
+  max-width: 210px;
+  font-size: 0.82rem;
+  padding: 0.3rem 0.45rem;
+}
+.heat-cell {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+  min-width: 46px;
+  border-left: 2px solid var(--bg-card);
+}
+.sparkbars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 18px;
+  margin-left: 0.5rem;
+  vertical-align: -3px;
+}
+.sparkbars span {
+  width: 4px;
+  border-radius: 1px;
+  background: #78acec;
+}
+@media (max-width: 768px) {
+  .month-inputs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

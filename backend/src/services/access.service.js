@@ -97,6 +97,8 @@ const OWNER_LOOKUPS = {
                   JOIN herd_groups g ON g.id = w.group_id WHERE w.id = ?`,
   mapFeature: "SELECT farm_id FROM map_features WHERE id = ? AND is_active = 1",
   grazingPlan: "SELECT farm_id FROM grazing_plans WHERE id = ?",
+  reservePlan: "SELECT farm_id FROM forage_reserve_plans WHERE id = ? AND is_active = 1",
+  herdScenario: "SELECT farm_id FROM herd_scenarios WHERE id = ?",
 };
 
 const ENTITY_LABEL = {
@@ -117,6 +119,8 @@ const ENTITY_LABEL = {
   groupWeighing: "Pesada",
   mapFeature: "Elemento del mapa",
   grazingPlan: "Rotación",
+  reservePlan: "Reserva planificada",
+  herdScenario: "Escenario",
 };
 
 /** Resuelve el establecimiento dueño de una entidad y verifica acceso. */

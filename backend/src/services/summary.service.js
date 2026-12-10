@@ -88,7 +88,7 @@ const byStockGroup = (stockMap, categories) => {
 };
 
 /** Evolución mensual del stock de los lotes (último día de cada mes). */
-async function monthlyEvolution(farmId, toDate, categories, months = 12) {
+export async function monthlyEvolution(farmId, toDate, categories, months = 12) {
   const [y, m] = toDate.split("-").map(Number);
   const firstMonth = new Date(Date.UTC(y, m - 1 - (months - 1), 1));
   const firstDay = firstMonth.toISOString().slice(0, 10);

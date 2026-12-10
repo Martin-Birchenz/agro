@@ -28,7 +28,7 @@ class PaddockRepository {
   async getPaddocksByFarm(farmId, { includeInactive = false } = {}) {
     const [rows] = await pool.execute(
       `SELECT p.id, p.farm_id, p.parent_paddock_id, pp.name AS parent_name, p.name, p.paddock_type,
-              p.surface_ha, p.resource_type, p.resource_detail, p.available_forage_kg_ha,
+              p.surface_ha, p.resource_type, p.resource_detail, p.forage_curve_id, p.available_forage_kg_ha,
               p.grazing_efficiency_percent, p.target_rest_days, p.is_active,
               p.geometry IS NOT NULL AS has_geometry,
               (SELECT COUNT(*) FROM animals a WHERE a.paddock_id = p.id AND a.is_active = 1) AS head_count
@@ -49,8 +49,8 @@ class PaddockRepository {
   async createPaddock(p, conn = pool) {
     const [result] = await conn.query(
       `INSERT INTO paddocks (farm_id, parent_paddock_id, name, paddock_type, surface_ha, resource_type, resource_detail,
-                             available_forage_kg_ha, grazing_efficiency_percent, target_rest_days, geometry)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                             forage_curve_id, available_forage_kg_ha, grazing_efficiency_percent, target_rest_days, geometry)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         p.farmId,
         p.parentPaddockId ?? null,
@@ -59,6 +59,7 @@ class PaddockRepository {
         p.surfaceHa,
         p.resourceType ?? null,
         p.resourceDetail ?? null,
+        p.forageCurveId ?? null,
         p.availableForageKgHa ?? 3500,
         p.grazingEfficiencyPercent ?? 55,
         p.targetRestDays ?? null,
@@ -76,6 +77,7 @@ class PaddockRepository {
       surfaceHa: "surface_ha",
       resourceType: "resource_type",
       resourceDetail: "resource_detail",
+      forageCurveId: "forage_curve_id",
       availableForageKgHa: "available_forage_kg_ha",
       grazingEfficiencyPercent: "grazing_efficiency_percent",
       targetRestDays: "target_rest_days",
