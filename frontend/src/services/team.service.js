@@ -7,3 +7,6 @@ export const changeRole = (clientId, membershipId, role) => api.patch(`/team/mem
 export const revokeMembership = (clientId, membershipId) => api.delete(`/team/memberships/${membershipId}`, { data: { clientId } });
 export const revokeUser = (clientId, userId) => api.delete(`/team/users/${userId}`, { params: { clientId } });
 export const issueResetLink = (clientId, userId) => api.post(`/team/users/${userId}/reset-link`, { clientId });
+
+export const createFarm = (clientId, payload) => api.post("/admin/farms", { clientId, ...payload });
+export const updateFarm = (farmId, payload) => api.patch(`/admin/farms/${farmId}`, payload);

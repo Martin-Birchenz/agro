@@ -368,12 +368,17 @@ export async function createEvent(input, { userId = null, source = "WEB", connec
  * Anula un evento: deja de contar en el stock y se revierten sus efectos.
  * Los eventos del sistema se anulan desde su origen (p. ej. el pesaje).
  */
-export async function voidEvent(eventId, reason, userId) {
-  return withTransaction(null, async (conn) => {
+export async function voidEvent(eventId, reason, userId, { connection = null, fromOrigin = false } = {}) {
+  return withTransaction(connection, async (conn) => {
     const [rows] = await conn.query("SELECT * FROM events WHERE id = ? FOR UPDATE", [eventId]);
     const event = rows[0];
     if (!event) throw new DomainError("Evento no encontrado", 404);
     if (event.is_voided) throw new DomainError("El evento ya estaba anulado", 409);
+    // Una venta o compra cargada con su importe se anula desde Finanzas (anula ambos)
+    if (!fromOrigin) {
+      const [[tx]] = await conn.query("SELECT id FROM financial_transactions WHERE event_id = ? AND is_voided = 0 LIMIT 1", [eventId]);
+      if (tx) throw fail("Este movimiento tiene un importe en Finanzas: anulalo desde ahí para corregir las dos cosas");
+    }
     if (
       event.source !== "WEB" ||
       !EVENT_TYPES[event.event_type].userCreatable ||

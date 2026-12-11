@@ -147,3 +147,21 @@ Se despliega después de la Fase 0 (o junto con ella):
    - Una vez abierta con señal, la próxima vez abre también sin señal.
 5. **Vercel**: el service worker (`/sw.js`) y el manifiesto (`/manifest.webmanifest`) están en `public/` y no necesitan configuración. Si hay reglas de caché propias, `sw.js` no debe quedar en caché larga.
 
+## Fase 8 — Administración económica y cierre de campañas
+
+1. `npm run migrate` aplica `011_finance_agriculture`. Agrega:
+   - finanzas: tipo de cambio, proveedores y clientes, movimientos;
+   - precios por cultivo, valores de la hacienda y cosechas;
+   - labores anulables.
+
+   Además:
+   - congela el costo de los insumos de las labores existentes al costo actual;
+   - suma los cultivos forrajeros (maíz para silo, sorgo forrajero, avena, pastura).
+
+   No borra datos y tiene reversión.
+2. No hay dependencias ni variables nuevas.
+3. Para empezar:
+   - cargar el tipo de cambio del día (Finanzas, arriba a la derecha);
+   - revisar los precios por cultivo (Lotes y campañas → Precios);
+   - cargar el valor por cabeza de cada categoría (Finanzas → Resultado → Valores).
+

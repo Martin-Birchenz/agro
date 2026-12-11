@@ -310,6 +310,35 @@ y el corral no tiene pasto.
   - Si el servidor rechaza un registro (por ejemplo, ya no hay cabezas para dar de baja), queda marcado con el motivo para revisarlo o descartarlo.
   - Los adjuntos necesitan señal.
 
+## Finanzas (Fase 8)
+
+- **Movimientos** (`financial_transactions`): ingreso o egreso, categoría, actividad (ganadería, agricultura, general), contacto, comprobante. Pueden quedar pendientes con vencimiento: así se arma la cuenta corriente.
+  - **Moneda**: se guardan la moneda e importe originales, el tipo de cambio usado y el importe en USD. Los totales y márgenes se calculan en USD.
+  - **Tipo de cambio**: se carga por organización y día. El formulario propone el último cargado hasta esa fecha, y el que se usa queda guardado para ese día.
+  - Los movimientos no se borran: se anulan, y la anulación deshace sus efectos.
+- **Venta o compra de hacienda**: en una sola transacción se crea el evento de egreso o ingreso del lote y el movimiento con su importe.
+  - Si el lote tiene un tratamiento con período de carencia vigente, la venta se frena hasta confirmarla.
+  - El evento ligado a un importe no se anula desde la bitácora: se anula desde Finanzas, y se anulan los dos.
+- **Compra de insumos**: entra al galpón (movimiento `COMPRA`). El costo del insumo pasa a ser el promedio ponderado: (stock × costo anterior + cantidad × costo de compra) ÷ stock nuevo.
+- **Resultado del período**: lo percibido y pagado, por categoría, actividad y mes.
+  - Margen ganadero = ventas − compras de hacienda − gastos de ganadería + diferencia de inventario.
+  - La diferencia de inventario es el stock por categoría de los lotes al final menos al inicio, valuado con el valor por cabeza que carga el usuario.
+  - Los gastos generales no entran en el margen de ninguna actividad.
+
+## Agricultura (Fase 8)
+
+- **Labores**: costo de la labor por hectárea y varios insumos. El costo del insumo queda congelado al aplicarlo (`labor_supplies.unit_cost_usd`). Una labor anulada devuelve los insumos al galpón y deja de contar.
+- **Cosecha** (`campaign_harvests`): puede ser parcial.
+  - Si queda en el campo (galpón o reserva forrajera), entra al stock: a un insumo existente o a uno nuevo de grano o forraje, valuado al precio del cultivo y con su % de materia seca. Así queda disponible para dietas y para la cadena forrajera.
+  - El rinde real y el estado «Cosechado» se recalculan solos.
+- **Precios por cultivo**: editables por campo. Si no se cargan, se usan los de referencia.
+- **Margen de la campaña**:
+  - costo directo = labores + insumos + gastos de Finanzas vinculados a la campaña (sin las compras de insumos, que ya cuentan al aplicarse);
+  - gastos comerciales = % del ingreso;
+  - proyectado = rinde esperado × precio;
+  - real = ventas vinculadas + lo que quedó en el campo valuado a precio (o, sin ventas, toda la producción a precio);
+  - rinde de indiferencia = costo directo por ha ÷ (precio × (1 − % comercial)).
+
 ## Fechas
 
 Las columnas `DATE` (fecha prevista, vencimiento) se leen como texto

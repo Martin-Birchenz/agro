@@ -91,12 +91,25 @@
 | 50 | Cola local en `localStorage` en vez de IndexedDB | Los registros son chicos y la implementación es simple y robusta | IndexedDB si se suman fotos sin conexión |
 | 51 | La importación KML se interpreta en el navegador | El servidor recibe GeoJSON ya validado; no hace falta otra librería en el backend | — |
 
+## Decisiones de la Fase 8
+
+| # | Decisión | Motivo | Revisable |
+| --- | --- | --- | --- |
+| 52 | Cada movimiento guarda moneda original, tipo de cambio e importe en USD | Con inflación, sumar pesos de distintos meses no tiene sentido; el USD es la referencia del sector | Ver también en pesos ajustados |
+| 53 | Resultado por lo percibido y pagado, más margen ganadero con diferencia de inventario | Es lo que el productor controla con su caja, y el margen sin inventario engaña en cría | Resultado por lo devengado (consumo de insumos) |
+| 54 | Venta y compra de hacienda en un solo paso con su importe | Evita stock y caja descuadrados | — |
+| 55 | Costo promedio ponderado al comprar insumos | Valúa el galpón y las labores con lo que realmente se pagó | — |
+| 56 | La cosecha que queda en el campo entra al galpón valuada al precio del cultivo | Costo de oportunidad: es lo que se dejaría de cobrar al usarla | Valuar al costo de producción |
+| 57 | La carencia de un tratamiento frena la venta hasta confirmarla, sin bloquearla | Se puede vender a otro campo (no a faena) durante la carencia | Bloqueo estricto para faena |
+
 ## Pendientes conocidos
 
-- Alta y edición de establecimientos desde la pantalla (hoy por base de datos).
+- Pagos parciales de una factura (hoy un movimiento pendiente se marca pagado completo).
+- Maquinaria: horas, services y consumo de gasoil por equipo.
+- Presupuesto anual comparado con lo real.
+- Cotización del dólar automática (hoy se carga a mano).
 - Importar potreros desde Shapefile (monitores de siembra); KML y KMZ ya se importan.
 - Fotos y adjuntos cargados sin conexión.
-- Historial de movimientos de stock visible en la interfaz (la API ya lo expone: `GET /api/admin/stock/:id/movements`).
 - Las calculadoras de `/calculadoras` muestran 5 de los 14 módulos que expone la API.
 - Estilos inline en las pantallas existentes: migrar progresivamente a las clases de `main.css`.
 - La página comercial (`/promo`) no se modificó.
