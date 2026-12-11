@@ -30,7 +30,7 @@ router.post("/login", validate(loginSchema), async (req, res, next) => {
   try {
     const { email, password } = req.body;
     const [rows] = await pool.query(
-      "SELECT id, email, full_name, password_hash, is_active, must_change_password FROM users WHERE email = ?",
+      "SELECT id, email, full_name, password_hash, is_active, is_platform_admin, must_change_password FROM users WHERE email = ?",
       [email],
     );
     const user = rows[0];
@@ -42,6 +42,22 @@ router.post("/login", validate(loginSchema), async (req, res, next) => {
         message: "Email o contraseña incorrectos",
         timestamp: new Date().toISOString(),
       });
+    }
+
+    // Si todas sus organizaciones están suspendidas, no entra (los datos se conservan)
+    if (!user.is_platform_admin) {
+      const [[m]] = await pool.query(
+        `SELECT COUNT(*) AS total, COALESCE(SUM(c.is_active), 0) AS active
+         FROM memberships m JOIN clients c ON c.id = m.client_id WHERE m.user_id = ?`,
+        [user.id],
+      );
+      if (m.total > 0 && Number(m.active) === 0) {
+        return res.status(403).json({
+          success: false,
+          message: "La cuenta de tu organización está suspendida. Comunicate con el administrador de Agro Gestión.",
+          timestamp: new Date().toISOString(),
+        });
+      }
     }
 
     await pool.query(
@@ -57,7 +73,13 @@ router.post("/login", validate(loginSchema), async (req, res, next) => {
       res,
       {
         token,
-        user: { id: user.id, email: user.email, fullName: user.full_name, mustChangePassword: Boolean(user.must_change_password) },
+        user: {
+          id: user.id,
+          email: user.email,
+          fullName: user.full_name,
+          mustChangePassword: Boolean(user.must_change_password),
+          isPlatformAdmin: Boolean(user.is_platform_admin),
+        },
       },
       "Sesión iniciada",
     );
@@ -70,16 +92,25 @@ router.get("/me", requireAuth, async (req, res, next) => {
   try {
     const farms = await listAccessibleFarms(req.user.memberships);
     const clientIds = [...new Set(req.user.memberships.map((m) => m.client_id))];
+    const manageable = clientIds.filter((id) => roleForClient(req.user.memberships, id) === "OWNER");
+    const [orgs] = manageable.length
+      ? await pool.query("SELECT id, business_name AS name, is_active FROM clients WHERE id IN (?) ORDER BY business_name", [manageable])
+      : [[]];
+    // Primero las organizaciones propias; el super admin ve además todas las demás
+    const own = new Set(req.user.memberships.filter((m) => !m.platform).map((m) => m.client_id));
+    orgs.sort((a, b) => Number(own.has(b.id)) - Number(own.has(a.id)));
     return sendSuccess(res, {
       user: {
         id: req.user.id,
         email: req.user.email,
         fullName: req.user.fullName,
         mustChangePassword: req.user.mustChangePassword,
+        isPlatformAdmin: req.user.isPlatformAdmin,
       },
       farms,
       // Organizaciones que el usuario administra (propietario de todos sus campos)
-      manageableClients: clientIds.filter((id) => roleForClient(req.user.memberships, id) === "OWNER"),
+      manageableClients: orgs.map((o) => o.id),
+      organizations: orgs.map((o) => ({ id: o.id, name: o.name, isActive: Boolean(o.is_active), own: own.has(o.id) })),
     });
   } catch (error) {
     next(error);

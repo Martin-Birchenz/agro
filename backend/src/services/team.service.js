@@ -22,7 +22,7 @@ export function assertClientAdmin(req, clientId) {
 }
 
 export async function listTeam(clientId) {
-  const [[client]] = await pool.query("SELECT id, business_name FROM clients WHERE id = ?", [clientId]);
+  const [[client]] = await pool.query("SELECT id, business_name, is_active FROM clients WHERE id = ?", [clientId]);
   const [farms] = await pool.query("SELECT id, name, location, total_surface_ha FROM farms WHERE client_id = ? ORDER BY name", [clientId]);
   const [rows] = await pool.query(
     `SELECT u.id AS user_id, u.email, u.full_name, u.is_active, u.last_login_at, u.must_change_password,
@@ -49,7 +49,7 @@ export async function listTeam(clientId) {
     }
     users.get(r.user_id).memberships.push({ id: r.membership_id, farmId: r.farm_id, farmName: r.farm_name, role: r.role });
   }
-  return { client: { id: client.id, name: client.business_name }, farms, users: [...users.values()], mailConfigured: mailConfigured() };
+  return { client: { id: client.id, name: client.business_name, isActive: Boolean(client.is_active) }, farms, users: [...users.values()], mailConfigured: mailConfigured() };
 }
 
 async function assertFarmOfClient(conn, clientId, farmId) {
@@ -80,46 +80,55 @@ async function addMembership(conn, { userId, clientId, farmId, role }) {
 }
 
 /**
- * Da acceso a una persona. Si no tiene usuario, se crea con una contraseña
- * aleatoria y un enlace de activación (7 días) para que elija la suya.
+ * Da acceso a una persona, dentro de una transacción ya abierta. Si no tiene
+ * usuario, se crea con una contraseña aleatoria y un enlace de activación
+ * (7 días) para que elija la suya.
  */
-export async function inviteUser(clientId, { email, fullName, role, farmId }, inviter) {
+export async function inviteUserTx(conn, clientId, { email, fullName, role, farmId }, inviter) {
+  await assertFarmOfClient(conn, clientId, farmId);
+  const [[existing]] = await conn.query("SELECT id, full_name, is_active FROM users WHERE email = ?", [email]);
+  let userId = existing?.id;
+  let link = null;
+  if (!existing) {
+    const [r] = await conn.query(
+      "INSERT INTO users (email, password_hash, full_name, must_change_password) VALUES (?, ?, ?, 1)",
+      [email, await hashPassword(crypto.randomBytes(24).toString("base64url")), fullName],
+    );
+    userId = r.insertId;
+    link = await createResetLink(userId, "ACTIVACION", inviter.id, conn);
+  } else if (!existing.is_active) {
+    throw fail("Ese usuario está desactivado. Escribinos para reactivarlo.");
+  }
+  await addMembership(conn, { userId, clientId, farmId, role });
+  return { userId, created: !existing, link, email, fullName };
+}
+
+/** Manda el mail de bienvenida con el enlace de activación (si hay SMTP). */
+export async function sendInviteMail(invite, inviter) {
+  if (!invite.link) return false;
+  const r = await sendMail({
+    to: invite.email,
+    subject: "Te dieron acceso a Agro Gestión",
+    text: `Hola ${invite.fullName}:\n\n${inviter.fullName} te dio acceso a Agro Gestión. Para elegir tu contraseña entrá a este enlace (vale por 7 días):\n${invite.link.url}`,
+  });
+  return r.sent;
+}
+
+export async function inviteUser(clientId, data, inviter) {
   const conn = await pool.getConnection();
+  let invite;
   try {
     await conn.beginTransaction();
-    await assertFarmOfClient(conn, clientId, farmId);
-    const [[existing]] = await conn.query("SELECT id, full_name, is_active FROM users WHERE email = ?", [email]);
-    let userId = existing?.id;
-    let link = null;
-    if (!existing) {
-      const [r] = await conn.query(
-        "INSERT INTO users (email, password_hash, full_name, must_change_password) VALUES (?, ?, ?, 1)",
-        [email, await hashPassword(crypto.randomBytes(24).toString("base64url")), fullName],
-      );
-      userId = r.insertId;
-      link = await createResetLink(userId, "ACTIVACION", inviter.id, conn);
-    } else if (!existing.is_active) {
-      throw fail("Ese usuario está desactivado. Escribinos para reactivarlo.");
-    }
-    await addMembership(conn, { userId, clientId, farmId, role });
+    invite = await inviteUserTx(conn, clientId, data, inviter);
     await conn.commit();
-
-    let mailSent = false;
-    if (link) {
-      const r = await sendMail({
-        to: email,
-        subject: "Te dieron acceso a Agro Gestión",
-        text: `Hola ${fullName}:\n\n${inviter.fullName} te dio acceso a Agro Gestión. Para elegir tu contraseña entrá a este enlace (vale por 7 días):\n${link.url}`,
-      });
-      mailSent = r.sent;
-    }
-    return { userId, created: !existing, link, mailSent };
   } catch (error) {
     await conn.rollback();
     throw error;
   } finally {
     conn.release();
   }
+  const mailSent = await sendInviteMail(invite, inviter);
+  return { userId: invite.userId, created: invite.created, link: invite.link, mailSent };
 }
 
 export async function grantAccess(clientId, { userId, farmId, role }) {

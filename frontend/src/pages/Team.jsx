@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Copy, Home, KeyRound, MessageCircle, Pencil, Plus, Trash2, UserPlus, Users, UserX } from "lucide-react";
+import { Building2, Home, KeyRound, Pencil, Plus, Trash2, UserPlus, Users, UserX } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { getTeam, inviteUser, grantAccess, changeRole, revokeMembership, revokeUser, issueResetLink, createFarm, updateFarm } from "../services/team.service";
 import Modal from "../components/ui/Modal";
 import Notice from "../components/ui/Notice";
+import LinkBox from "../components/team/LinkBox";
+import { useSearchParams } from "react-router-dom";
 
 const ROLES = {
   OWNER: { label: "Propietario", hint: "Todo, incluido el equipo" },
@@ -35,45 +37,6 @@ function ScopeSelect({ value, onChange, farms, id }) {
         </option>
       ))}
     </select>
-  );
-}
-
-/** Enlace de un solo uso para compartir: copiar o mandar por WhatsApp. */
-function LinkBox({ link, name, mailSent, purpose }) {
-  const [copied, setCopied] = useState(false);
-  const text =
-    purpose === "ACTIVACION"
-      ? `Hola ${name}, te di acceso a Agro Gestión. Entrá a este enlace para elegir tu contraseña: ${link.url}`
-      : `Hola ${name}, entrá a este enlace para elegir una nueva contraseña de Agro Gestión: ${link.url}`;
-  return (
-    <div className="link-box">
-      <p style={{ fontSize: "0.88rem", marginBottom: "0.5rem" }}>
-        {mailSent ? "Le enviamos el enlace por mail. También podés compartirlo vos:" : "Compartile este enlace (es personal y se usa una sola vez):"}
-      </p>
-      <input readOnly value={link.url} onFocus={(e) => e.target.select()} aria-label="Enlace" />
-      <p className="field-hint" style={{ margin: "0.35rem 0 0.6rem" }}>
-        Vence el {dt(link.expiresAt)}.
-      </p>
-      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(link.url);
-              setCopied(true);
-            } catch {
-              setCopied(false);
-            }
-          }}
-        >
-          <Copy size={13} /> {copied ? "Copiado" : "Copiar enlace"}
-        </button>
-        <a className="btn btn-secondary btn-sm" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">
-          <MessageCircle size={13} /> Enviar por WhatsApp
-        </a>
-      </div>
-    </div>
   );
 }
 
@@ -235,8 +198,10 @@ function FarmModal({ clientId, farm, onClose, onSaved }) {
 }
 
 export default function Team() {
-  const { user: me, manageableClients, refreshSession } = useAuth();
-  const clientId = manageableClients[0];
+  const { user: me, manageableClients, organizations, refreshSession } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const requested = Number(params.get("org"));
+  const clientId = manageableClients.includes(requested) ? requested : manageableClients[0];
   const [data, setData] = useState(null);
   const [modal, setModal] = useState(null);
   const [error, setError] = useState(null);
@@ -275,6 +240,21 @@ export default function Team() {
         <div>
           <h1 style={{ fontSize: "1.5rem", fontWeight: 700 }}>Equipo y establecimientos</h1>
           <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>Quién entra a los campos de {data.client.name} y qué puede hacer</p>
+          {organizations.length > 1 && (
+            <label className="org-switch">
+              <Building2 size={14} aria-hidden="true" />
+              <span className="sr-only">Organización</span>
+              <select value={clientId} onChange={(e) => setParams({ org: e.target.value })} aria-label="Organización">
+                {organizations.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                    {o.isActive ? "" : " (suspendida)"}
+                    {me.isPlatformAdmin && !o.own ? " · como administrador" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setModal({ type: "invite" })}>
           <UserPlus size={16} /> Dar acceso
@@ -287,6 +267,9 @@ export default function Team() {
       <Notice type="error" onClose={() => setError(null)}>
         {error}
       </Notice>
+      {!data.client.isActive && (
+        <Notice type="warning">Esta organización está suspendida: sus usuarios no pueden entrar. Se reactiva desde Plataforma.</Notice>
+      )}
       {!data.mailConfigured && (
         <p className="field-hint" style={{ marginBottom: "0.75rem" }}>
           El envío de mails no está configurado: los enlaces de acceso y de contraseña se comparten desde acá (copiar o WhatsApp).
@@ -302,7 +285,8 @@ export default function Team() {
                 <div>
                   <div style={{ fontWeight: 700 }}>
                     {u.fullName} {isMe && <span className="badge badge-green">Vos</span>}{" "}
-                    {u.pendingActivation && <span className="badge badge-amber">Falta que elija su contraseña</span>}
+                    {!u.isActive && <span className="badge badge-red">Cuenta desactivada</span>}{" "}
+                    {u.isActive && u.pendingActivation && <span className="badge badge-amber">Falta que elija su contraseña</span>}
                   </div>
                   <div className="field-hint">
                     {u.email} · último ingreso: {dt(u.lastLoginAt)}
