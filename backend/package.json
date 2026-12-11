@@ -8,6 +8,7 @@
     "start": "node src/server.js",
     "migrate": "node src/db/migrate.js",
     "user:create": "node scripts/create-user.js",
+    "platform:admin": "node scripts/platform-admin.js",
     "device:create": "node scripts/create-device.js",
     "test": "vitest run",
     "weighings:audit": "node scripts/audit-weighings.js",

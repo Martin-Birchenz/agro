@@ -28,7 +28,7 @@ export const requireAuth = async (req, res, next) => {
 
   try {
     const [rows] = await pool.query(
-      "SELECT id, email, full_name, is_active, must_change_password, password_changed_at FROM users WHERE id = ?",
+      "SELECT id, email, full_name, is_active, is_platform_admin, must_change_password, password_changed_at FROM users WHERE id = ?",
       [payload.sub],
     );
     const user = rows[0];
@@ -44,7 +44,8 @@ export const requireAuth = async (req, res, next) => {
       email: user.email,
       fullName: user.full_name,
       mustChangePassword: Boolean(user.must_change_password),
-      memberships: await loadMemberships(user.id),
+      isPlatformAdmin: Boolean(user.is_platform_admin),
+      memberships: await loadMemberships(user.id, { isPlatformAdmin: Boolean(user.is_platform_admin) }),
     };
     next();
   } catch (error) {
@@ -91,4 +92,14 @@ export const requireDevice = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
+};
+
+/** Solo administradores de la plataforma (super admin). */
+export const requirePlatformAdmin = (req, res, next) => {
+  if (req.user?.isPlatformAdmin) return next();
+  return res.status(403).json({
+    success: false,
+    message: "Solo el administrador de la plataforma puede entrar acá",
+    timestamp: new Date().toISOString(),
+  });
 };

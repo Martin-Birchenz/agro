@@ -165,3 +165,19 @@ Se despliega después de la Fase 0 (o junto con ella):
    - revisar los precios por cultivo (Lotes y campañas → Precios);
    - cargar el valor por cabeza de cada categoría (Finanzas → Resultado → Valores).
 
+## Fase 9 — Administración de la plataforma (super admin)
+
+1. `npm run migrate` aplica `012_platform_admin`. Agrega:
+   - `users.is_platform_admin`;
+   - estado de la organización (`clients.is_active`, fecha y motivo de suspensión, notas internas);
+   - la tabla `platform_audit`.
+
+   Además, el CUIT de la organización pasa a ser opcional. No borra datos y tiene reversión.
+2. Marcar tu cuenta como super admin (una sola vez), con una de estas dos opciones:
+   - desde la terminal: `npm run platform:admin -- --email tu@mail.com`;
+   - desde Workbench: `UPDATE users SET is_platform_admin = 1 WHERE email = 'tu@mail.com';`
+
+   Después cerrá sesión y volvé a entrar: aparece **Plataforma** en el menú de Administración.
+3. `npm run platform:admin -- --list` muestra quiénes son super admin.
+4. No hay dependencias ni variables nuevas.
+
