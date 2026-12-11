@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { LogIn } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import BrandLogo from "../components/BrandLogo";
@@ -72,6 +72,9 @@ export default function LoginPage() {
         <button type="submit" className="btn btn-primary" disabled={loading} style={{ width: "100%" }}>
           <LogIn size={16} /> {loading ? "Ingresando…" : "Ingresar"}
         </button>
+        <p style={{ marginTop: "1rem", textAlign: "center", fontSize: "0.88rem" }}>
+          <Link to="/recuperar">¿Olvidaste tu contraseña?</Link>
+        </p>
       </form>
     </div>
   );

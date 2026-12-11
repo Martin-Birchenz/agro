@@ -13,6 +13,7 @@ const paddockFields = {
   parentPaddockId: z.number().int().positive().nullable(),
   resourceType: z.enum(RESOURCE_TYPES).nullable(),
   resourceDetail: z.string().trim().max(100).nullable(),
+  forageCurveId: z.number().int().positive().nullable(),
   targetRestDays: z.number().int().min(1).max(730).nullable(),
   geometry: areaGeometrySchema.nullable(),
 };
@@ -30,6 +31,7 @@ export const createPaddockSchema = z
     parentPaddockId: paddockFields.parentPaddockId.default(null),
     resourceType: paddockFields.resourceType.default(null),
     resourceDetail: paddockFields.resourceDetail.default(null),
+    forageCurveId: paddockFields.forageCurveId.default(null),
     targetRestDays: paddockFields.targetRestDays.default(null),
     geometry: paddockFields.geometry.default(null),
   })
@@ -48,4 +50,19 @@ export const moveAnimalSchema = z.object({
   newPaddockId: z.coerce.number().int().positive("Seleccioná el potrero de destino"),
   movedAt: z.string().datetime({ offset: true }).optional(),
   notes: z.string().trim().max(255).optional(),
+});
+
+export const importPaddocksSchema = z.object({
+  farmId: z.number().int().positive(),
+  items: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(100).transform((n) => (n.length < 3 ? `Potrero ${n}` : n)),
+        geometry: areaGeometrySchema,
+        paddockId: z.number().int().positive().nullish(),
+        paddockType: z.enum(["POTRERO", "CORRAL"]).optional(),
+      }),
+    )
+    .min(1, "No hay formas para importar")
+    .max(500, "Se importan hasta 500 formas por vez"),
 });

@@ -97,6 +97,15 @@ const OWNER_LOOKUPS = {
                   JOIN herd_groups g ON g.id = w.group_id WHERE w.id = ?`,
   mapFeature: "SELECT farm_id FROM map_features WHERE id = ? AND is_active = 1",
   grazingPlan: "SELECT farm_id FROM grazing_plans WHERE id = ?",
+  reservePlan: "SELECT farm_id FROM forage_reserve_plans WHERE id = ? AND is_active = 1",
+  herdScenario: "SELECT farm_id FROM herd_scenarios WHERE id = ?",
+  transaction: "SELECT farm_id FROM financial_transactions WHERE id = ?",
+  labor: `SELECT p.farm_id FROM agricultural_labors l
+          JOIN agricultural_campaigns c ON c.id = l.campaign_id
+          JOIN agricultural_plots p ON p.id = c.plot_id WHERE l.id = ?`,
+  harvest: `SELECT p.farm_id FROM campaign_harvests h
+            JOIN agricultural_campaigns c ON c.id = h.campaign_id
+            JOIN agricultural_plots p ON p.id = c.plot_id WHERE h.id = ?`,
 };
 
 const ENTITY_LABEL = {
@@ -117,6 +126,11 @@ const ENTITY_LABEL = {
   groupWeighing: "Pesada",
   mapFeature: "Elemento del mapa",
   grazingPlan: "Rotación",
+  reservePlan: "Reserva planificada",
+  herdScenario: "Escenario",
+  transaction: "Movimiento",
+  labor: "Labor",
+  harvest: "Cosecha",
 };
 
 /** Resuelve el establecimiento dueño de una entidad y verifica acceso. */

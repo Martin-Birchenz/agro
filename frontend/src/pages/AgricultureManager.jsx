@@ -1,400 +1,174 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ClipboardList, DollarSign, Plus, Sprout, Wheat, Wrench } from "lucide-react";
 import { useFarm } from "../context/FarmContext";
 import { getFarmPlots, getGrossMargins } from "../services/agriculture.service";
-import RegisterLaborModal from "../components/RegisterLaborModal";
-import CreatePlotModal from "../components/CreatePlotModal";
-import {
-  RefreshCw,
-  AlertCircle,
-  Wrench,
-  Plus,
-} from "lucide-react";
+import Notice from "../components/ui/Notice";
+import { StatTile } from "../components/ui/ChartParts";
+import PlotModal from "../components/agriculture/PlotModal";
+import CampaignModal from "../components/agriculture/CampaignModal";
+import LaborModal from "../components/agriculture/LaborModal";
+import HarvestModal from "../components/agriculture/HarvestModal";
+import CampaignDetailModal from "../components/agriculture/CampaignDetailModal";
+import CropPricesModal from "../components/agriculture/CropPricesModal";
+import { CROP_LABELS, CAMPAIGN_STATUS, currentSeason } from "../constants/agriculture";
+import { usd, signedUsd } from "../utils/money";
+
+const n = (v, d = 2) => Number(v ?? 0).toLocaleString("es-AR", { maximumFractionDigits: d });
 
 export default function AgricultureManager() {
   const { activeFarm, canWrite } = useFarm();
+  const farmId = activeFarm?.id;
   const [plots, setPlots] = useState([]);
-  const [margins, setMargins] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [campaigns, setCampaigns] = useState([]);
+  const [season, setSeason] = useState("todas");
+  const [modal, setModal] = useState(null);
   const [error, setError] = useState(null);
+  const [message, setMessage] = useState(null);
 
-  const [selectedPlotForLabor, setSelectedPlotForLabor] = useState(null);
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-
-  const fetchData = async () => {
-    if (!activeFarm?.id) return;
+  const load = useCallback(async () => {
+    if (!farmId) return;
     try {
-      setLoading(true);
-      setError(null);
-      const [plotsData, marginData] = await Promise.all([
-        getFarmPlots(activeFarm.id),
-        getGrossMargins(activeFarm.id).catch(() => []),
-      ]);
-      setPlots(plotsData || []);
-      setMargins(marginData || []);
+      const [p, m] = await Promise.all([getFarmPlots(farmId), getGrossMargins(farmId)]);
+      // La API devuelve una fila por lote y campaña
+      const unique = new Map((p || []).map((r) => [r.plot_id, { id: r.plot_id, plot_id: r.plot_id, plot_name: r.plot_name, surface_ha: r.surface_ha, soil_type: r.soil_type }]));
+      setPlots([...unique.values()]);
+      setCampaigns(m || []);
     } catch (err) {
-      setError(err.message || "Error al cargar datos agrícolas");
-    } finally {
-      setLoading(false);
+      setError(err.message);
     }
-  };
+  }, [farmId]);
 
   useEffect(() => {
-    fetchData();
-  }, [activeFarm?.id]);
+    load();
+  }, [load]);
 
-  const totalHa = plots.reduce((acc, p) => acc + Number(p.surface_ha), 0);
-  const totalMarginUsd = margins.reduce(
-    (acc, m) => acc + Number(m.totalGrossMarginUsd || 0),
-    0,
-  );
+  const seasons = useMemo(() => [...new Set(campaigns.map((c) => c.season_year))].sort().reverse(), [campaigns]);
+  const shown = season === "todas" ? campaigns : campaigns.filter((c) => c.season_year === season);
+  const withoutCampaign = plots.filter((p) => !campaigns.some((c) => c.plot_id === p.plot_id && c.season_year === currentSeason()));
+  const ha = plots.reduce((a, p) => a + Number(p.surface_ha), 0);
+  const projected = shown.reduce((a, c) => a + c.projected.marginUsd, 0);
+  const real = shown.filter((c) => c.real).reduce((a, c) => a + c.real.marginUsd, 0);
+  const harvested = shown.filter((c) => c.real).length;
+  const done = (msg) => {
+    if (msg) setMessage(msg);
+    load();
+  };
 
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "1.5rem",
-          flexWrap: "wrap",
-          gap: "1rem",
-        }}
-      >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem", marginBottom: "1rem" }}>
         <div>
-          <h1 style={{ fontSize: "1.5rem", fontWeight: 700, margin: 0 }}>
-            Lotes y Campañas Agrícolas
-          </h1>
-          <p
-            style={{
-              color: "var(--text-muted)",
-              fontSize: "0.9rem",
-              margin: "0.25rem 0 0 0",
-            }}
-          >
-            Supervisión agronómica, rinde esperado y margen bruto en{" "}
-            {activeFarm?.name || "el campo"}
-          </p>
+          <h1 style={{ fontSize: "1.5rem", fontWeight: 700 }}>Lotes y campañas</h1>
+          <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>Labores, cosecha y margen de cada campaña en {activeFarm?.name}</p>
         </div>
-
-        <div style={{ display: "flex", gap: "0.5rem" }}>
+        <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+          <button type="button" className="btn btn-secondary" onClick={() => setModal({ type: "prices" })}>
+            <DollarSign size={15} /> Precios
+          </button>
           {canWrite && (
-          <button
-            onClick={() => setIsCreateModalOpen(true)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.4rem",
-              backgroundColor: "var(--agro-green)",
-              border: "none",
-              color: "#fff",
-              padding: "0.5rem 0.9rem",
-              borderRadius: "6px",
-              cursor: "pointer",
-              fontWeight: 600,
-              fontSize: "0.85rem",
-            }}
-          >
-            <Plus size={16} /> Delimitar Nuevo Lote
-          </button>
+            <button type="button" className="btn btn-primary" onClick={() => setModal({ type: "plot" })}>
+              <Plus size={15} /> Nuevo lote
+            </button>
           )}
-          <button
-            onClick={fetchData}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.4rem",
-              backgroundColor: "var(--bg-card)",
-              border: "1px solid var(--border-color)",
-              color: "var(--text-main)",
-              padding: "0.5rem 0.8rem",
-              borderRadius: "6px",
-              cursor: "pointer",
-              fontWeight: 600,
-              fontSize: "0.85rem",
-            }}
-          >
-            <RefreshCw size={15} /> Actualizar
+        </div>
+      </div>
+
+      <Notice type="success" onClose={() => setMessage(null)}>
+        {message}
+      </Notice>
+      <Notice type="error" onClose={() => setError(null)}>
+        {error}
+      </Notice>
+
+      <div className="stat-grid" style={{ marginBottom: "1rem" }}>
+        <StatTile label="Superficie agrícola" value={`${n(ha, 1)} ha`} sub={`${plots.length} lotes`} />
+        <StatTile label="Campañas" value={shown.length} sub={season === "todas" ? "Todas" : season} />
+        <StatTile label="Margen proyectado" value={signedUsd(projected)} sub="Con el rinde esperado" />
+        <StatTile label="Margen real" value={harvested ? signedUsd(real) : "—"} sub={harvested ? `${harvested} cosechada${harvested === 1 ? "" : "s"}` : "Se calcula al cosechar"} />
+      </div>
+
+      {seasons.length > 1 && (
+        <div className="chip-group" style={{ marginBottom: "1rem" }}>
+          <button type="button" className="chip" aria-pressed={season === "todas"} onClick={() => setSeason("todas")}>
+            Todas
           </button>
-        </div>
-      </div>
-
-      {/* Métricas rápidas: Superficie y Margen Bruto */}
-      <div className="grid-metrics" style={{ marginBottom: "1.5rem" }}>
-        <div className="metric-card">
-          <div className="metric-label">Lotes Delimitados</div>
-          <div className="metric-value">{plots.length}</div>
-          <div className="metric-sub">Parcelas bajo agricultura</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-label">Superficie Agrícola Total</div>
-          <div className="metric-value" style={{ color: "#10b981" }}>
-            {totalHa.toFixed(1)} ha
-          </div>
-          <div className="metric-sub">Hectáreas netas productivas</div>
-        </div>
-        <div
-          className="metric-card"
-          style={{ borderLeft: "4px solid #10b981" }}
-        >
-          <div className="metric-label">Margen Bruto Proyectado</div>
-          <div className="metric-value" style={{ color: "#10b981" }}>
-            $
-            {totalMarginUsd.toLocaleString("es-AR", {
-              maximumFractionDigits: 0,
-            })}{" "}
-            USD
-          </div>
-          <div className="metric-sub">
-            Ingresos estimados - Insumos y Labores
-          </div>
-        </div>
-      </div>
-
-      {loading && <div className="card">Cargando módulos agrícolas...</div>}
-      {error && (
-        <div
-          className="card"
-          style={{
-            color: "#dc2626",
-            display: "flex",
-            gap: "0.5rem",
-            alignItems: "center",
-          }}
-        >
-          <AlertCircle size={18} /> {error}
+          {seasons.map((s) => (
+            <button key={s} type="button" className="chip" aria-pressed={season === s} onClick={() => setSeason(s)}>
+              {s}
+            </button>
+          ))}
         </div>
       )}
 
-      {/* Grilla de Lotes */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
-          gap: "1rem",
-        }}
-      >
-        {plots.map((plot) => {
-          const marginInfo = margins.find((m) => m.plot_id === plot.plot_id);
-
+      <div className="group-grid">
+        {shown.map((c) => {
+          const status = CAMPAIGN_STATUS[c.campaign_status];
           return (
-            <div
-              key={plot.plot_id}
-              className="card"
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-                gap: "0.75rem",
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                  }}
-                >
-                  <div>
-                    <h3
-                      style={{ margin: 0, fontSize: "1.1rem", fontWeight: 600 }}
-                    >
-                      {plot.plot_name}
-                    </h3>
-                    <span
-                      style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}
-                    >
-                      Suelo: {plot.soil_type || "No clasificado"}
-                    </span>
+            <div key={c.campaign_id} className="group-card">
+              <div style={{ display: "flex", justifyContent: "space-between", gap: "0.5rem" }}>
+                <div>
+                  <div style={{ fontWeight: 700 }}>{c.plot_name}</div>
+                  <div className="field-hint">
+                    {CROP_LABELS[c.crop_type]} {c.season_year} · {n(c.surface_ha, 1)} ha
                   </div>
-                  <span
-                    className="badge badge-green"
-                    style={{ fontSize: "0.85rem" }}
-                  >
-                    {plot.surface_ha} ha
-                  </span>
                 </div>
-
-                <hr
-                  style={{
-                    border: "0",
-                    borderTop: "1px solid var(--border-color)",
-                    margin: "0.5rem 0",
-                  }}
-                />
-
-                {plot.crop_type ? (
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "0.4rem",
-                      fontSize: "0.85rem",
-                    }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                      }}
-                    >
-                      <span style={{ color: "var(--text-muted)" }}>
-                        Campaña:
-                      </span>
-                      <strong>{plot.season_year}</strong>
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                      }}
-                    >
-                      <span style={{ color: "var(--text-muted)" }}>
-                        Cultivo:
-                      </span>
-                      <span style={{ color: "#10b981", fontWeight: 600 }}>
-                        {plot.crop_type}
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                      }}
-                    >
-                      <span style={{ color: "var(--text-muted)" }}>
-                        Estado:
-                      </span>
-                      <span
-                        className="badge"
-                        style={{
-                          backgroundColor: "rgba(59, 130, 246, 0.2)",
-                          color: "#60a5fa",
-                        }}
-                      >
-                        {plot.campaign_status}
-                      </span>
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                      }}
-                    >
-                      <span style={{ color: "var(--text-muted)" }}>
-                        Rinde Objetivo:
-                      </span>
-                      <span>
-                        {plot.target_yield_tn_ha
-                          ? `${plot.target_yield_tn_ha} tn/ha`
-                          : "S/D"}
-                      </span>
-                    </div>
-
-                    {marginInfo && (
-                      <div
-                        style={{
-                          marginTop: "0.4rem",
-                          padding: "0.5rem",
-                          backgroundColor: "var(--bg-main)",
-                          borderRadius: "6px",
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            fontSize: "0.8rem",
-                          }}
-                        >
-                          <span style={{ color: "var(--text-muted)" }}>
-                            Costo Insumos/Labores:
-                          </span>
-                          <span>${marginInfo.costPerHa} /ha</span>
-                        </div>
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            fontSize: "0.85rem",
-                            fontWeight: 600,
-                            marginTop: "0.2rem",
-                          }}
-                        >
-                          <span style={{ color: "var(--text-muted)" }}>
-                            Margen Est. (MB/ha):
-                          </span>
-                          <span
-                            style={{
-                              color:
-                                marginInfo.grossMarginHa >= 0
-                                  ? "#10b981"
-                                  : "#ef4444",
-                            }}
-                          >
-                            ${marginInfo.grossMarginHa} USD/ha
-                          </span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <p
-                    style={{
-                      color: "var(--text-muted)",
-                      fontSize: "0.85rem",
-                      margin: 0,
-                    }}
-                  >
-                    Sin campaña activa asignada para este ciclo.
-                  </p>
+                <span className={`badge ${status?.badge ?? ""}`} style={{ alignSelf: "flex-start" }}>
+                  {status?.label}
+                </span>
+              </div>
+              <dl className="kv">
+                <dt>Rinde</dt>
+                <dd>
+                  {c.real ? `${n(c.real.yieldTnHa)} tn/ha real` : c.target_yield_tn_ha ? `${n(c.target_yield_tn_ha)} tn/ha esperado` : "—"}
+                </dd>
+                <dt>Costo directo</dt>
+                <dd>{usd(c.costPerHa)}/ha</dd>
+                <dt>Indiferencia</dt>
+                <dd>{c.breakEvenTnHa > 0 ? `${n(c.breakEvenTnHa)} tn/ha` : "—"}</dd>
+                <dt>Margen</dt>
+                <dd>{c.real ? `${signedUsd(c.real.marginHa)}/ha real` : `${signedUsd(c.projected.marginHa)}/ha proyectado`}</dd>
+              </dl>
+              <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setModal({ type: "detail", id: c.campaign_id })}>
+                  <ClipboardList size={13} /> Detalle
+                </button>
+                {canWrite && c.campaign_status !== "CANCELADO" && (
+                  <>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setModal({ type: "labor", campaign: c })}>
+                      <Wrench size={13} /> Labor
+                    </button>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setModal({ type: "harvest", campaign: c })}>
+                      <Wheat size={13} /> Cosecha
+                    </button>
+                  </>
                 )}
               </div>
-
-              {canWrite && plot.campaign_id && (
-                <button
-                  onClick={() => setSelectedPlotForLabor(plot)}
-                  style={{
-                    marginTop: "0.5rem",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "0.4rem",
-                    backgroundColor: "var(--bg-main)",
-                    border: "1px solid var(--border-color)",
-                    color: "var(--text-main)",
-                    padding: "0.5rem",
-                    borderRadius: "6px",
-                    fontSize: "0.85rem",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    width: "100%",
-                  }}
-                >
-                  <Wrench size={15} color="#10b981" /> Registrar Labor / Insumo
-                </button>
-              )}
             </div>
           );
         })}
+        {canWrite &&
+          withoutCampaign.map((p) => (
+            <div key={`p${p.plot_id}`} className="group-card" style={{ borderStyle: "dashed" }}>
+              <div>
+                <div style={{ fontWeight: 700 }}>{p.plot_name}</div>
+                <div className="field-hint">
+                  {n(p.surface_ha, 1)} ha · sin campaña {currentSeason()}
+                </div>
+              </div>
+              <button type="button" className="btn btn-secondary btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => setModal({ type: "campaign", plot: p })}>
+                <Sprout size={13} /> Nueva campaña
+              </button>
+            </div>
+          ))}
       </div>
+      {plots.length === 0 && <div className="card" style={{ color: "var(--text-muted)" }}>Todavía no hay lotes agrícolas.</div>}
 
-      {/* Modal de Labor Agrícola */}
-      <RegisterLaborModal
-        isOpen={Boolean(selectedPlotForLabor)}
-        onClose={() => setSelectedPlotForLabor(null)}
-        plot={selectedPlotForLabor}
-        farmId={activeFarm?.id}
-        onSuccess={fetchData}
-      />
-
-      {/* Modal para Crear Lote y Campaña */}
-      <CreatePlotModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        farmId={activeFarm?.id}
-        onSuccess={fetchData}
-      />
+      {modal?.type === "plot" && <PlotModal farmId={farmId} onClose={() => setModal(null)} onSaved={() => done("Lote creado.")} />}
+      {modal?.type === "campaign" && <CampaignModal plot={modal.plot} onClose={() => setModal(null)} onSaved={() => done("Campaña creada.")} />}
+      {modal?.type === "labor" && <LaborModal farmId={farmId} campaign={modal.campaign} onClose={() => setModal(null)} onSaved={() => done("Labor registrada: los insumos se descontaron del galpón.")} />}
+      {modal?.type === "harvest" && <HarvestModal farmId={farmId} campaign={modal.campaign} onClose={() => setModal(null)} onSaved={() => done("Cosecha registrada.")} />}
+      {modal?.type === "detail" && <CampaignDetailModal farmId={farmId} campaignId={modal.id} canWrite={canWrite} onClose={() => setModal(null)} onChanged={load} />}
+      {modal?.type === "prices" && <CropPricesModal farmId={farmId} onClose={() => setModal(null)} onSaved={() => done("Precios guardados.")} />}
     </div>
   );
 }

@@ -8,6 +8,10 @@ export const CROP_TYPES = [
   "GIRASOL",
   "SORGO",
   "CEBADA",
+  "MAIZ_SILO",
+  "SORGO_FORRAJERO",
+  "AVENA",
+  "PASTURA",
 ];
 export const CAMPAIGN_STATUS = [
   "PLANIFICADO",
@@ -43,7 +47,8 @@ export const createCampaignSchema = z.object({
     .regex(/^\d{4}\/\d{4}$/, "La campaña debe tener formato 2026/2027"),
   status: z.enum(CAMPAIGN_STATUS).default("PLANIFICADO"),
   sowingDate: isoDate.nullable().optional(),
-  targetYieldTnHa: z.number().nonnegative().max(30).nullable().optional(),
+  targetYieldTnHa: z.number().nonnegative().max(150).nullable().optional(),
+  commercialCostPct: z.number().min(0).max(60).nullable().optional(),
 });
 
 export const registerLaborSchema = z.object({
@@ -63,3 +68,30 @@ export const registerLaborSchema = z.object({
     )
     .default([]),
 });
+
+export const updateCampaignSchema = z
+  .object({
+    cropType: z.enum(CROP_TYPES),
+    seasonYear: z.string().regex(/^\d{4}\/\d{4}$/, "La campaña debe tener formato 2026/2027"),
+    status: z.enum(CAMPAIGN_STATUS),
+    sowingDate: isoDate.nullable(),
+    harvestDate: isoDate.nullable(),
+    targetYieldTnHa: z.number().nonnegative().max(150).nullable(),
+    commercialCostPct: z.number().min(0).max(60).nullable(),
+    notes: z.string().trim().max(1000).nullable(),
+  })
+  .partial()
+  .refine((o) => Object.keys(o).length > 0, "No hay cambios para guardar");
+
+export const harvestSchema = z
+  .object({
+    harvestDate: isoDate,
+    tn: z.number().positive("Indicá las toneladas").max(1000000),
+    destination: z.enum(["VENTA", "ACOPIO", "GALPON", "RESERVA_FORRAJERA"]),
+    stockItemId: z.number().int().positive().nullish(),
+    dryMatterPercent: z.number().min(1).max(100).nullish(),
+    moisturePct: z.number().min(0).max(60).nullish(),
+    notes: z.string().trim().max(500).nullish(),
+  });
+
+export const voidReasonSchema = z.object({ reason: z.string().trim().min(3, "Indicá el motivo").max(255) });

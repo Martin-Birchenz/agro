@@ -115,3 +115,53 @@ Se despliega después de la Fase 0 (o junto con ella):
    - ubicá el campo con «Ir a» (latitud y longitud) y tocá «Guardar vista»;
    - dibujá los potreros existentes desde «Sin dibujar» en el panel lateral.
 
+## Fase 6 — Cadena forrajera y proyección del rodeo
+
+1. `npm run migrate` aplica `009_forage_projection`. Agrega:
+   - las curvas de crecimiento, con 8 curvas de referencia;
+   - la curva de cada potrero;
+   - las reservas planificadas;
+   - los escenarios de proyección.
+
+   No modifica datos existentes y tiene reversión.
+2. Para que la cadena forrajera tenga oferta:
+   - cada potrero necesita un **recurso forrajero** (Potreros → Editar datos);
+   - para contar las reservas del galpón, cada alimento necesita su **% de materia seca**.
+3. Las curvas de referencia son orientativas (región pampeana húmeda). Cada
+   campo puede copiarlas y ajustarlas con sus mediciones.
+
+## Fase 7 — Usuarios, contraseñas, importación KML y carga sin conexión
+
+1. `npm run migrate` aplica `010_accounts_offline`. Agrega:
+   - los enlaces de contraseña;
+   - el cambio obligatorio de contraseña al activar la cuenta;
+   - el identificador de carga sin conexión en los eventos.
+
+   No modifica datos existentes y tiene reversión.
+2. **Backend**: `npm install`, porque se suma `nodemailer`.
+3. **Variables nuevas** en Render:
+   - `APP_URL`: la URL del frontend (Vercel). Con ella se arman los enlaces.
+   - Opcional: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` y `MAIL_FROM` para enviar mails. Sin SMTP, los enlaces se copian o se mandan por WhatsApp desde «Equipo y permisos».
+4. **Frontend**: `npm install`, porque se suma `fflate` para leer los KMZ. La app se registra como aplicación instalable (manifiesto y service worker):
+   - En el celular, «Agregar a la pantalla de inicio» la deja como una app.
+   - Una vez abierta con señal, la próxima vez abre también sin señal.
+5. **Vercel**: el service worker (`/sw.js`) y el manifiesto (`/manifest.webmanifest`) están en `public/` y no necesitan configuración. Si hay reglas de caché propias, `sw.js` no debe quedar en caché larga.
+
+## Fase 8 — Administración económica y cierre de campañas
+
+1. `npm run migrate` aplica `011_finance_agriculture`. Agrega:
+   - finanzas: tipo de cambio, proveedores y clientes, movimientos;
+   - precios por cultivo, valores de la hacienda y cosechas;
+   - labores anulables.
+
+   Además:
+   - congela el costo de los insumos de las labores existentes al costo actual;
+   - suma los cultivos forrajeros (maíz para silo, sorgo forrajero, avena, pastura).
+
+   No borra datos y tiene reversión.
+2. No hay dependencias ni variables nuevas.
+3. Para empezar:
+   - cargar el tipo de cambio del día (Finanzas, arriba a la derecha);
+   - revisar los precios por cultivo (Lotes y campañas → Precios);
+   - cargar el valor por cabeza de cada categoría (Finanzas → Resultado → Valores).
+

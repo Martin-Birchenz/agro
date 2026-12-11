@@ -10,15 +10,20 @@ import {
   Wheat,
   Map as MapIcon,
   CalendarRange,
+  ChartLine,
   TrendingUp,
   LayoutDashboard,
   ClipboardList,
   ListChecks,
   Users,
+  ShieldCheck,
+  Wallet,
 } from "lucide-react";
 import BrandLogo from "../BrandLogo";
+import { useAuth } from "../../context/AuthContext";
 
 export default function Sidebar({ open = false, onNavigate }) {
+  const { manageableClients } = useAuth();
   const linkStyle = ({ isActive }) => ({
     display: "flex",
     alignItems: "center",
@@ -130,6 +135,14 @@ export default function Sidebar({ open = false, onNavigate }) {
                 <MapPin size={17} />
                 <span>Potreros</span>
               </NavLink>
+              <NavLink to="/forraje" style={linkStyle}>
+                <Sprout size={17} />
+                <span>Cadena forrajera</span>
+              </NavLink>
+              <NavLink to="/proyeccion" style={linkStyle}>
+                <ChartLine size={17} />
+                <span>Proyección del rodeo</span>
+              </NavLink>
               <NavLink to="/animales" style={linkStyle}>
                 <Beef size={17} />
                 <span>Hacienda y Balanza</span>
@@ -168,10 +181,20 @@ export default function Sidebar({ open = false, onNavigate }) {
                 gap: "0.25rem",
               }}
             >
+              <NavLink to="/finanzas" style={linkStyle}>
+                <Wallet size={17} />
+                <span>Finanzas</span>
+              </NavLink>
               <NavLink to="/stock" style={linkStyle}>
                 <Package size={17} />
                 <span>Galpón e Insumos</span>
               </NavLink>
+              {manageableClients.length > 0 && (
+                <NavLink to="/equipo" style={linkStyle}>
+                  <ShieldCheck size={17} />
+                  <span>Equipo y campos</span>
+                </NavLink>
+              )}
             </div>
           </div>
         </nav>

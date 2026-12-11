@@ -2,9 +2,13 @@ import { useState, useEffect } from "react";
 import { useFarm } from "../context/FarmContext";
 import { getFarmStock, adjustStock } from "../services/stock.service";
 import AddStockModal from "../components/AddStockModal";
+import StockMovementsModal from "../components/StockMovementsModal";
+import SupplyPurchaseModal from "../components/finance/SupplyPurchaseModal";
+import { listCounterparties } from "../services/finance.service";
 import {
-  Plus,
-  Minus,
+  History,
+  PackagePlus,
+  SlidersHorizontal,
   AlertCircle,
   RefreshCw,
   AlertTriangle,
@@ -17,6 +21,8 @@ export default function StockManager() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [panel, setPanel] = useState(null);
+  const [counterparties, setCounterparties] = useState([]);
 
   const fetchStock = async () => {
     if (!activeFarm?.id) return;
@@ -34,12 +40,21 @@ export default function StockManager() {
 
   useEffect(() => {
     fetchStock();
+    if (activeFarm?.id) listCounterparties(activeFarm.id).then(setCounterparties).catch(() => {});
   }, [activeFarm?.id]);
 
-  const handleAdjust = async (id, delta) => {
+  const handleAdjust = async (item) => {
+    const raw = window.prompt(
+      `Ajuste de inventario de «${item.name}» (hoy ${Number(item.current_quantity).toLocaleString("es-AR")} ${item.unit_of_measure}).\nCantidad a sumar o restar (por ejemplo -25 o 10):`,
+    );
+    if (raw === null) return;
+    const delta = Number(String(raw).replace(",", "."));
+    if (!delta) return setError("Indicá una cantidad distinta de cero");
+    const reason = window.prompt("Motivo del ajuste (recuento, pérdida, rotura…):");
+    if (!reason || reason.trim().length < 3) return;
     try {
       setError(null);
-      await adjustStock(id, delta, "Ajuste rápido manual");
+      await adjustStock(item.id, delta, reason.trim());
       fetchStock();
     } catch (err) {
       setError(err.message);
@@ -198,7 +213,7 @@ export default function StockManager() {
                   <th>Alerta Mínima</th>
                   <th>Costo Unit. (USD)</th>
                   <th>Subtotal Valuado</th>
-                  <th style={{ textAlign: "right" }}>Ajuste Rápido</th>
+                  <th style={{ textAlign: "right" }}>Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -260,36 +275,19 @@ export default function StockManager() {
                           maximumFractionDigits: 2,
                         })}
                       </td>
-                      <td style={{ textAlign: "right" }}>
+                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                        <button type="button" className="btn btn-secondary btn-sm" title="Ver movimientos" onClick={() => setPanel({ type: "history", item })}>
+                          <History size={13} />
+                        </button>{" "}
                         {canWrite && (
-                        <div style={{ display: "inline-flex", gap: "0.3rem" }}>
-                          <button
-                            onClick={() => handleAdjust(item.id, -1)}
-                            style={{
-                              border: "1px solid var(--border-color)",
-                              background: "var(--bg-card)",
-                              padding: "0.2rem 0.5rem",
-                              borderRadius: "4px",
-                              cursor: "pointer",
-                            }}
-                            title="Descontar 1 unidad"
-                          >
-                            <Minus size={14} />
-                          </button>
-                          <button
-                            onClick={() => handleAdjust(item.id, 1)}
-                            style={{
-                              border: "1px solid var(--border-color)",
-                              background: "var(--bg-card)",
-                              padding: "0.2rem 0.5rem",
-                              borderRadius: "4px",
-                              cursor: "pointer",
-                            }}
-                            title="Ingresar 1 unidad"
-                          >
-                            <Plus size={14} />
-                          </button>
-                        </div>
+                          <>
+                            <button type="button" className="btn btn-secondary btn-sm" title="Registrar compra (entra al galpón y va a Finanzas)" onClick={() => setPanel({ type: "purchase", item })}>
+                              <PackagePlus size={13} /> Compra
+                            </button>{" "}
+                            <button type="button" className="btn btn-secondary btn-sm" title="Ajuste de inventario (recuento, pérdida, rotura)" onClick={() => handleAdjust(item)}>
+                              <SlidersHorizontal size={13} /> Ajuste
+                            </button>
+                          </>
                         )}
                       </td>
                     </tr>
@@ -299,6 +297,18 @@ export default function StockManager() {
             </table>
           </div>
         </div>
+      )}
+
+      {panel?.type === "history" && <StockMovementsModal item={panel.item} onClose={() => setPanel(null)} />}
+      {panel?.type === "purchase" && (
+        <SupplyPurchaseModal
+          farmId={activeFarm.id}
+          stockItemId={panel.item.id}
+          counterparties={counterparties}
+          onCounterpartyCreated={() => listCounterparties(activeFarm.id).then(setCounterparties).catch(() => {})}
+          onClose={() => setPanel(null)}
+          onSaved={fetchStock}
+        />
       )}
 
       {/* Modal para alta manual de insumos */}

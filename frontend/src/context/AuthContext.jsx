@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { tokenStorage } from "../services/api";
+import { tokenStorage, clearApiCache } from "../services/api";
+import { offlineQueue } from "../utils/offlineQueue";
 import { getMe, login as loginRequest } from "../services/auth.service";
 
 const AuthContext = createContext(null);
@@ -7,15 +8,19 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [farms, setFarms] = useState([]);
+  const [manageableClients, setManageableClients] = useState([]);
   const [checking, setChecking] = useState(() => Boolean(tokenStorage.get()));
 
   const loadSession = useCallback(async () => {
     try {
       const me = await getMe();
+      offlineQueue.setUser(me.user.id);
       setUser(me.user);
       setFarms(me.farms || []);
-    } catch {
-      tokenStorage.clear();
+      setManageableClients(me.manageableClients || []);
+    } catch (err) {
+      // Sin señal y sin copia guardada: no se cierra la sesión, solo no se puede verificar
+      if (err.status !== undefined) tokenStorage.clear();
       setUser(null);
       setFarms([]);
     } finally {
@@ -29,8 +34,11 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     tokenStorage.clear();
+    clearApiCache();
+    offlineQueue.setUser(null);
     setUser(null);
     setFarms([]);
+    setManageableClients([]);
   }, []);
 
   useEffect(() => {
@@ -47,7 +55,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, farms, checking, login, logout, refreshSession: loadSession }}
+      value={{ user, farms, manageableClients, checking, login, logout, refreshSession: loadSession }}
     >
       {children}
     </AuthContext.Provider>

@@ -1122,3 +1122,159 @@ textarea:focus {
     grid-template-columns: 110px minmax(0, 1fr);
   }
 }
+
+/* ---------- Cadena forrajera y proyección (Fase 6) ---------- */
+.params-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1rem;
+}
+.params-grid fieldset {
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem 0.25rem;
+  margin: 0;
+  min-width: 0;
+}
+.params-grid legend {
+  padding: 0 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.params-grid .form-field input,
+.params-grid .form-field select {
+  max-width: 110px;
+}
+.month-inputs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.month-inputs label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+.heat-table th,
+.heat-table td {
+  white-space: nowrap;
+}
+.heat-table select {
+  max-width: 210px;
+  font-size: 0.82rem;
+  padding: 0.3rem 0.45rem;
+}
+.heat-cell {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+  min-width: 46px;
+  border-left: 2px solid var(--bg-card);
+}
+.sparkbars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 18px;
+  margin-left: 0.5rem;
+  vertical-align: -3px;
+}
+.sparkbars span {
+  width: 4px;
+  border-radius: 1px;
+  background: #78acec;
+}
+@media (max-width: 768px) {
+  .month-inputs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Equipo y cuentas (Fase 7) ---------- */
+.link-box {
+  padding: 0.85rem 1rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  background: var(--forest-50);
+}
+.link-box input {
+  width: 100%;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+}
+.team-list .team-card table select {
+  max-width: 220px;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.85rem;
+}
+.offline-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0.55rem 1rem;
+  font-size: 0.86rem;
+  background: var(--earth-amber-light);
+  border-bottom: 1px solid #f0d9bd;
+  color: #6b3f12;
+}
+.offline-banner.is-online {
+  background: var(--forest-50);
+  border-bottom-color: var(--forest-100);
+  color: var(--forest-800);
+}
+.offline-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.86rem;
+}
+.modal table select,
+.modal table input {
+  max-width: 260px;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.85rem;
+}
+
+/* ---------- Finanzas (Fase 8) ---------- */
+.rate-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-card);
+  font-size: 0.85rem;
+}
+.result-table {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.result-table td {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: top;
+}
+.result-table td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.result-table .result-total td {
+  border-bottom: none;
+  border-top: 2px solid var(--text-main);
+  font-weight: 700;
+  font-size: 1rem;
+}

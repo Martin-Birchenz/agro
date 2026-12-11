@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   listFarms,
   addFarm,
+  editFarm,
   listStock,
   addStockItem,
   updateStockQuantity,
@@ -14,6 +15,7 @@ const router = Router();
 // Establecimientos (solo los visibles para el usuario)
 router.get("/farms", listFarms);
 router.post("/farms", addFarm);
+router.patch("/farms/:farmId", editFarm);
 router.get("/farms/:farmId/members", listMembers);
 
 // Insumos / Stock

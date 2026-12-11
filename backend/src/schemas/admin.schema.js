@@ -15,6 +15,15 @@ export const createFarmSchema = z.object({
     .default(0),
 });
 
+export const updateFarmSchema = z
+  .object({
+    name: z.string().trim().min(2, "El nombre debe tener al menos 2 caracteres").max(120),
+    location: z.string().trim().max(150).nullable(),
+    totalSurfaceHa: z.number().nonnegative("La superficie no puede ser negativa").max(1000000),
+  })
+  .partial()
+  .refine((o) => Object.keys(o).length > 0, "No hay cambios para guardar");
+
 export const STOCK_CATEGORIES = [
   "SEMILLA",
   "FERTILIZANTE",

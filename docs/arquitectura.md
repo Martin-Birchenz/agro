@@ -231,6 +231,114 @@ anular un traslado corrige el historial solo.
   rotación como cumplida. Si después se anula ese traslado, la rotación vuelve
   a quedar pendiente.
 
+## Proyección del rodeo (Fase 6)
+
+`projection.service.js` simula mes a mes, desde el stock real de hoy (lotes y
+hacienda con caravana). Trabaja con cohortes: grupo de stock, sexo, edad,
+cabezas, meses que faltan para parir y meses que faltan para vender. Las cabezas
+se llevan con decimales y se redondean al mostrar.
+
+**Stock inicial.** Cada categoría se convierte en una cohorte.
+
+- Vacas preñadas: paren en la próxima temporada (servicio + 9 meses), repartidas en los meses de servicio.
+- Vacas servidas: se les aplica la preñez del escenario.
+- Vacas vacías: van a CUT si el escenario vende las vacías.
+- Edades supuestas: vaquillonas, 15 o 27 meses; crías al pie, 3 meses; recría, 8 o 18 meses.
+- El engorde actual se vende en el plazo indicado en el escenario.
+
+**Cada mes**, en este orden:
+
+1. Envejecimiento y mortandad. Las tasas anuales se convierten a mensuales; la de los terneros se reparte hasta el destete.
+2. Pariciones: 50 % machos y 50 % hembras.
+3. Destete. Los machos pasan a recría. Las hembras pasan a reposición hasta cubrir el cupo anual (vacas × % de reposición); el resto va a recría.
+4. Inicio del servicio. Se recalcula el cupo de reposición. Si faltan toros para la relación indicada, se compran.
+5. Fin del servicio. Entran las vacas sin preñar y las vaquillonas con la edad de servicio.
+   - Preñadas = entoradas × % preñez × (1 − pérdidas).
+   - Un % de las preñadas pasa a CUT y se vende al destetar su ternero.
+   - Las vacías se venden en el plazo indicado (o siguen como vacas).
+6. Ventas por edad (recría de machos y de hembras no retenidas) o por plazo (CUT, vacías, engorde).
+7. Compras y ventas adicionales del escenario.
+
+Los EV del rodeo proyectado usan los coeficientes de las categorías de
+referencia (vaca 1,0; CUT 0,85; reposición 0,75; recría 0,65; engorde 0,8;
+toro 1,3; las crías van incluidas en la vaca).
+
+La pantalla distingue lo real de lo estimado: el historial real es la
+reconstrucción mensual del Resumen (solo lotes) y la proyección arranca en «Hoy».
+
+## Cadena forrajera (Fase 6)
+
+| Dato | Cálculo |
+| --- | --- |
+| Oferta de un potrero | tasa de crecimiento del mes (kg MS/ha/día) × días × superficie × eficiencia de cosecha |
+| Curva del potrero | La asignada o, si no tiene, la de referencia de su recurso forrajero. Sin recurso, el potrero no suma oferta y se avisa |
+| Demanda | EV del rodeo proyectado (escenario principal u otro elegido) × 10 kg MS × días; el mes actual usa el stock de hoy |
+| Reservas | Galpón hoy (alimento en kg o tn con % MS) más reservas planificadas en su mes |
+| Balance | Oferta − demanda. Los déficits se cubren con las reservas mientras alcancen; los excedentes no pasan al mes siguiente |
+
+Las parcelas y los corrales no suman oferta: la parcela es parte de su potrero
+y el corral no tiene pasto.
+
+## Usuarios y permisos (Fase 7)
+
+- **Equipo** (`/api/team`): lo administra un propietario de toda la organización (membresía `OWNER` sin establecimiento).
+  - Puede dar acceso a una persona con un rol y un alcance (todos los campos o uno), sumar otros accesos, cambiar roles y quitar accesos.
+  - La organización nunca se queda sin propietario: no se puede quitar ni bajar de rol al último.
+- **Alta de una persona nueva**: se crea su usuario con una contraseña aleatoria y un **enlace de activación** de un solo uso (7 días) para que elija la suya. El enlace se envía por mail si hay SMTP; si no, el propietario lo copia o lo manda por WhatsApp.
+- **Recuperación**: «¿Olvidaste tu contraseña?» manda un enlace de 1 hora.
+  - La respuesta es la misma exista o no el email.
+  - Máximo 3 enlaces por hora y por usuario.
+  - El propietario también puede generar un enlace para un miembro.
+- **Enlaces**: en la base se guarda solo el hash SHA-256 del token. Generar uno nuevo invalida los anteriores.
+- **Contraseñas**: mínimo 8 caracteres, con letras y números. Al cambiarla, las sesiones emitidas antes dejan de valer (`users.password_changed_at` contra el `iat` del token).
+
+## Importación de potreros (Fase 7)
+
+- El navegador lee el KML o el KMZ (descomprimido con `fflate`) y toma los polígonos de cada Placemark. Los multipolígonos se conservan; los puntos y las líneas no se importan.
+- Cada forma puede crear un potrero nuevo o dibujar uno existente. La app propone el existente por nombre parecido, y dibujar uno existente actualiza su superficie.
+- `POST /api/paddocks/import` hace todo en una transacción: si una forma falla, no se importa ninguna.
+
+## Carga sin conexión (Fase 7)
+
+- **Aplicación instalable**: manifiesto y service worker (`public/sw.js`).
+  - Las páginas se piden primero a la red y, sin señal, se usa la última versión.
+  - Los archivos de `/assets` (con hash) se guardan al usarse.
+- **Datos para los formularios**: la app guarda la última respuesta de sesión, lotes, categorías, potreros, insumos, bitácora y estado de potreros (`services/api.js`). Sin señal, usa esas copias. Al salir se borran.
+- **Registros**: sin señal, el evento se guarda en el equipo (`utils/offlineQueue.js`, por usuario) con un `clientId` aleatorio.
+  - Se envía al volver la señal, al abrir la app y cada 30 s.
+  - El servidor guarda un solo evento por `clientId` y campo (clave única), así que un reenvío no duplica.
+  - Si el servidor rechaza un registro (por ejemplo, ya no hay cabezas para dar de baja), queda marcado con el motivo para revisarlo o descartarlo.
+  - Los adjuntos necesitan señal.
+
+## Finanzas (Fase 8)
+
+- **Movimientos** (`financial_transactions`): ingreso o egreso, categoría, actividad (ganadería, agricultura, general), contacto, comprobante. Pueden quedar pendientes con vencimiento: así se arma la cuenta corriente.
+  - **Moneda**: se guardan la moneda e importe originales, el tipo de cambio usado y el importe en USD. Los totales y márgenes se calculan en USD.
+  - **Tipo de cambio**: se carga por organización y día. El formulario propone el último cargado hasta esa fecha, y el que se usa queda guardado para ese día.
+  - Los movimientos no se borran: se anulan, y la anulación deshace sus efectos.
+- **Venta o compra de hacienda**: en una sola transacción se crea el evento de egreso o ingreso del lote y el movimiento con su importe.
+  - Si el lote tiene un tratamiento con período de carencia vigente, la venta se frena hasta confirmarla.
+  - El evento ligado a un importe no se anula desde la bitácora: se anula desde Finanzas, y se anulan los dos.
+- **Compra de insumos**: entra al galpón (movimiento `COMPRA`). El costo del insumo pasa a ser el promedio ponderado: (stock × costo anterior + cantidad × costo de compra) ÷ stock nuevo.
+- **Resultado del período**: lo percibido y pagado, por categoría, actividad y mes.
+  - Margen ganadero = ventas − compras de hacienda − gastos de ganadería + diferencia de inventario.
+  - La diferencia de inventario es el stock por categoría de los lotes al final menos al inicio, valuado con el valor por cabeza que carga el usuario.
+  - Los gastos generales no entran en el margen de ninguna actividad.
+
+## Agricultura (Fase 8)
+
+- **Labores**: costo de la labor por hectárea y varios insumos. El costo del insumo queda congelado al aplicarlo (`labor_supplies.unit_cost_usd`). Una labor anulada devuelve los insumos al galpón y deja de contar.
+- **Cosecha** (`campaign_harvests`): puede ser parcial.
+  - Si queda en el campo (galpón o reserva forrajera), entra al stock: a un insumo existente o a uno nuevo de grano o forraje, valuado al precio del cultivo y con su % de materia seca. Así queda disponible para dietas y para la cadena forrajera.
+  - El rinde real y el estado «Cosechado» se recalculan solos.
+- **Precios por cultivo**: editables por campo. Si no se cargan, se usan los de referencia.
+- **Margen de la campaña**:
+  - costo directo = labores + insumos + gastos de Finanzas vinculados a la campaña (sin las compras de insumos, que ya cuentan al aplicarse);
+  - gastos comerciales = % del ingreso;
+  - proyectado = rinde esperado × precio;
+  - real = ventas vinculadas + lo que quedó en el campo valuado a precio (o, sin ventas, toda la producción a precio);
+  - rinde de indiferencia = costo directo por ha ÷ (precio × (1 − % comercial)).
+
 ## Fechas
 
 Las columnas `DATE` (fecha prevista, vencimiento) se leen como texto

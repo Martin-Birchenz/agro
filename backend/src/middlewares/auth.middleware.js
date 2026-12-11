@@ -28,16 +28,22 @@ export const requireAuth = async (req, res, next) => {
 
   try {
     const [rows] = await pool.query(
-      "SELECT id, email, full_name, is_active FROM users WHERE id = ?",
+      "SELECT id, email, full_name, is_active, must_change_password, password_changed_at FROM users WHERE id = ?",
       [payload.sub],
     );
     const user = rows[0];
     if (!user || !user.is_active) return unauthorized(res);
+    // Un token emitido antes del último cambio de contraseña ya no vale
+    // (margen de 1 s: iat tiene precisión de segundos)
+    if (user.password_changed_at && payload.iat * 1000 < new Date(user.password_changed_at).getTime() - 1000) {
+      return unauthorized(res, "La contraseña cambió: volvé a ingresar");
+    }
 
     req.user = {
       id: user.id,
       email: user.email,
       fullName: user.full_name,
+      mustChangePassword: Boolean(user.must_change_password),
       memberships: await loadMemberships(user.id),
     };
     next();
