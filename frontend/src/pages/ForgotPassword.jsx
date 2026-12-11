@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { wakeServer } from "../services/api";
 import { Link } from "react-router-dom";
 import { Mail } from "lucide-react";
 import BrandLogo from "../components/BrandLogo";
@@ -6,6 +7,9 @@ import Notice from "../components/ui/Notice";
 import { forgotPassword } from "../services/auth.service";
 
 export default function ForgotPassword() {
+  useEffect(() => {
+    wakeServer();
+  }, []);
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(null);
   const [error, setError] = useState(null);

@@ -1,6 +1,7 @@
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useState } from "react";
-import { LogOut, Menu } from "lucide-react";
+import { Home, LogOut, Menu, Plus } from "lucide-react";
+import FarmModal from "../team/FarmModal";
 import Sidebar from "./Sidebar";
 import FarmSelector from "../FarmSelector.jsx";
 import OfflineBanner from "../OfflineBanner";
@@ -15,10 +16,14 @@ const ROLE_LABEL = {
   VIEWER: "Solo lectura",
 };
 
+// Pantallas que funcionan aunque todavía no haya ningún establecimiento
+const FARMLESS_PATHS = ["/equipo", "/cuenta", "/plataforma"];
+
 export default function MainLayout() {
-  const { user, logout } = useAuth();
+  const { user, logout, manageableClients, organizations, refreshSession } = useAuth();
   const { activeFarm } = useFarm();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [creatingFarm, setCreatingFarm] = useState(false);
   const location = useLocation();
 
   // Alta hecha por el propietario: primero elige su contraseña
@@ -67,13 +72,29 @@ export default function MainLayout() {
         </header>
         <OfflineBanner />
         <main className="content-body">
-          {activeFarm ? (
+          {activeFarm || FARMLESS_PATHS.some((p) => location.pathname.startsWith(p)) ? (
             <Outlet />
+          ) : manageableClients.length > 0 ? (
+            <div className="card welcome-card">
+              <Home size={28} aria-hidden="true" />
+              <h2>¡Bienvenido{user?.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}!</h2>
+              <p>
+                Para empezar, cargá tu primer establecimiento
+                {organizations[0]?.name ? ` de ${organizations[0].name}` : ""}. Después vas a poder sumar más campos y
+                darle acceso a tu equipo desde <Link to="/equipo">Equipo y campos</Link>.
+              </p>
+              <button type="button" className="btn btn-primary" onClick={() => setCreatingFarm(true)}>
+                <Plus size={16} /> Crear mi primer establecimiento
+              </button>
+            </div>
           ) : (
             <div className="card">
               Tu usuario todavía no tiene establecimientos asignados. Pedile acceso al
               propietario de la cuenta.
             </div>
+          )}
+          {creatingFarm && (
+            <FarmModal clientId={manageableClients[0]} onClose={() => setCreatingFarm(false)} onSaved={() => refreshSession()} />
           )}
         </main>
       </div>
