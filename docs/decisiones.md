@@ -102,6 +102,15 @@
 | 56 | La cosecha que queda en el campo entra al galpón valuada al precio del cultivo | Costo de oportunidad: es lo que se dejaría de cobrar al usarla | Valuar al costo de producción |
 | 57 | La carencia de un tratamiento frena la venta hasta confirmarla, sin bloquearla | Se puede vender a otro campo (no a faena) durante la carencia | Bloqueo estricto para faena |
 
+## Decisiones de la Fase 9
+
+| # | Decisión | Motivo | Revisable |
+| --- | --- | --- | --- |
+| 58 | El super admin es un permiso de la cuenta, no un rol dentro de una organización | Gestiona la plataforma entera sin aparecer en el equipo de ningún cliente ni contar como su propietario | — |
+| 59 | El super admin ve y modifica los datos de todas las organizaciones | Soporte: poder ver lo mismo que el cliente para ayudarlo o corregir una carga | Modo solo lectura para soporte |
+| 60 | Suspender una organización corta el acceso sin borrar datos | Falta de pago o baja: se reactiva y todo sigue como estaba | Borrado definitivo con exportación previa |
+| 61 | Toda acción del super admin queda en `platform_audit` | Trazabilidad: quién dio permisos, suspendió o generó enlaces | — |
+
 ## Pendientes conocidos
 
 - Pagos parciales de una factura (hoy un movimiento pendiente se marca pagado completo).
@@ -118,4 +127,5 @@
 - Notificaciones de tareas vencidas o asignadas (email o WhatsApp).
 - Corrección de una carga de mixer (hoy se anula y se vuelve a cargar).
 - Capas satelitales con índices de vegetación (NDVI) sobre los potreros.
+- Planes y facturación de la plataforma (hoy la suspensión es manual).
 - Lectura automática de la balanza del mixer (preparado: la carga guarda kg teóricos y reales).

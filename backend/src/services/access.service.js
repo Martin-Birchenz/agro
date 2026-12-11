@@ -10,12 +10,25 @@ import pool from "../config/db.js";
 import { ROLE_RANK } from "../config/auth.js";
 import { DomainError } from "../middlewares/error.middleware.js";
 
-export async function loadMemberships(userId) {
+/**
+ * Membresías vigentes del usuario. Las de organizaciones suspendidas no
+ * cuentan. Un administrador de la plataforma recibe además acceso de
+ * propietario a todas las organizaciones (marcado como `platform`, no figura
+ * en el equipo de ninguna).
+ */
+export async function loadMemberships(userId, { isPlatformAdmin = false } = {}) {
   const [rows] = await pool.query(
-    "SELECT client_id, farm_id, role FROM memberships WHERE user_id = ?",
+    `SELECT m.client_id, m.farm_id, m.role FROM memberships m
+     JOIN clients c ON c.id = m.client_id
+     WHERE m.user_id = ? ${isPlatformAdmin ? "" : "AND c.is_active = 1"}`,
     [userId],
   );
-  return rows;
+  if (!isPlatformAdmin) return rows;
+  const [clients] = await pool.query("SELECT id FROM clients");
+  return [
+    ...rows,
+    ...clients.map((c) => ({ client_id: c.id, farm_id: null, role: "OWNER", platform: true })),
+  ];
 }
 
 export function roleForFarm(memberships, farm) {
@@ -42,12 +55,14 @@ export async function listAccessibleFarms(memberships) {
   const clientIds = [...new Set(memberships.map((m) => m.client_id))];
   if (clientIds.length === 0) return [];
   const [farms] = await pool.query(
-    `SELECT id, client_id, name, location, total_surface_ha, created_at
-     FROM farms WHERE client_id IN (?) ORDER BY name ASC`,
+    `SELECT f.id, f.client_id, c.business_name AS client_name, c.is_active AS client_active,
+            f.name, f.location, f.total_surface_ha, f.created_at
+     FROM farms f JOIN clients c ON c.id = f.client_id
+     WHERE f.client_id IN (?) ORDER BY c.business_name ASC, f.name ASC`,
     [clientIds],
   );
   return farms
-    .map((f) => ({ ...f, role: roleForFarm(memberships, f) }))
+    .map((f) => ({ ...f, client_active: Boolean(f.client_active), role: roleForFarm(memberships, f) }))
     .filter((f) => f.role !== null);
 }
 

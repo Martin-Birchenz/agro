@@ -4,6 +4,20 @@ import { MapPin } from "lucide-react";
 export default function FarmSelector() {
   const { farms, activeFarm, changeFarm, loadingFarms } = useFarm();
 
+  // Con campos de varias organizaciones (p. ej. el administrador de la plataforma) se agrupan
+  const groups = Object.entries(
+    farms.reduce((acc, f) => {
+      const key = f.client_name ?? "";
+      (acc[key] ??= []).push(f);
+      return acc;
+    }, {}),
+  );
+  const option = (f) => (
+    <option key={f.id} value={f.id}>
+      {f.name} ({Number(f.total_surface_ha).toFixed(0)} ha)
+    </option>
+  );
+
   if (loadingFarms) {
     return (
       <div style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>
@@ -48,11 +62,13 @@ export default function FarmSelector() {
             paddingRight: "1rem",
           }}
         >
-          {farms.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.name} ({Number(f.total_surface_ha).toFixed(0)} ha)
-            </option>
-          ))}
+          {groups.length > 1
+            ? groups.map(([client, list]) => (
+                <optgroup key={client} label={list[0].client_active === false ? `${client} (suspendida)` : client}>
+                  {list.map(option)}
+                </optgroup>
+              ))
+            : farms.map(option)}
         </select>
       </div>
     </div>

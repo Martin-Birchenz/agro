@@ -9,6 +9,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [farms, setFarms] = useState([]);
   const [manageableClients, setManageableClients] = useState([]);
+  const [organizations, setOrganizations] = useState([]);
   const [checking, setChecking] = useState(() => Boolean(tokenStorage.get()));
 
   const loadSession = useCallback(async () => {
@@ -18,6 +19,7 @@ export function AuthProvider({ children }) {
       setUser(me.user);
       setFarms(me.farms || []);
       setManageableClients(me.manageableClients || []);
+      setOrganizations(me.organizations || []);
     } catch (err) {
       // Sin señal y sin copia guardada: no se cierra la sesión, solo no se puede verificar
       if (err.status !== undefined) tokenStorage.clear();
@@ -39,6 +41,7 @@ export function AuthProvider({ children }) {
     setUser(null);
     setFarms([]);
     setManageableClients([]);
+    setOrganizations([]);
   }, []);
 
   useEffect(() => {
@@ -55,7 +58,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, farms, manageableClients, checking, login, logout, refreshSession: loadSession }}
+      value={{ user, farms, manageableClients, organizations, checking, login, logout, refreshSession: loadSession }}
     >
       {children}
     </AuthContext.Provider>

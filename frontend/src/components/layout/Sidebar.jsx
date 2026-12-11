@@ -18,12 +18,13 @@ import {
   Users,
   ShieldCheck,
   Wallet,
+  Building2,
 } from "lucide-react";
 import BrandLogo from "../BrandLogo";
 import { useAuth } from "../../context/AuthContext";
 
 export default function Sidebar({ open = false, onNavigate }) {
-  const { manageableClients } = useAuth();
+  const { manageableClients, user } = useAuth();
   const linkStyle = ({ isActive }) => ({
     display: "flex",
     alignItems: "center",
@@ -193,6 +194,12 @@ export default function Sidebar({ open = false, onNavigate }) {
                 <NavLink to="/equipo" style={linkStyle}>
                   <ShieldCheck size={17} />
                   <span>Equipo y campos</span>
+                </NavLink>
+              )}
+              {user?.isPlatformAdmin && (
+                <NavLink to="/plataforma" style={linkStyle}>
+                  <Building2 size={17} />
+                  <span>Plataforma</span>
                 </NavLink>
               )}
             </div>

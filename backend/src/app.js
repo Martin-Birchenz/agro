@@ -17,7 +17,8 @@ import { mapRouter, grazingRouter } from "./routes/map.routes.js";
 import { forageRouter, projectionRouter } from "./routes/forage.routes.js";
 import teamRoutes from "./routes/team.routes.js";
 import financeRoutes from "./routes/finance.routes.js";
-import { requireAuth } from "./middlewares/auth.middleware.js";
+import platformRoutes from "./routes/platform.routes.js";
+import { requireAuth, requirePlatformAdmin } from "./middlewares/auth.middleware.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 
 const app = express();
@@ -72,6 +73,7 @@ app.use("/api/forage", requireAuth, forageRouter);
 app.use("/api/projection", requireAuth, projectionRouter);
 app.use("/api/team", requireAuth, teamRoutes);
 app.use("/api/finance", requireAuth, financeRoutes);
+app.use("/api/platform", requireAuth, requirePlatformAdmin, platformRoutes);
 
 app.use(errorHandler);
 
