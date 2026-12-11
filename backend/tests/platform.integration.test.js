@@ -118,12 +118,10 @@ suite("Administración de la plataforma (integración)", () => {
     expect((await request(app).post("/api/platform/users/10/status").set(asSuper()).send({ active: false })).status).toBe(422);
   });
 
-  it("nombra y quita super admins, sin quedarse nunca sin ninguno", async () => {
-    expect((await request(app).post("/api/platform/users/10/platform-admin").set(asSuper()).send({ value: false })).status).toBe(422);
-    expect((await request(app).post("/api/platform/users/1/platform-admin").set(asSuper()).send({ value: true })).status).toBe(200);
+  it("el permiso de super admin no se da desde la app", async () => {
+    expect((await request(app).post("/api/platform/users/1/platform-admin").set(asSuper()).send({ value: true })).status).toBe(404);
     const me = await request(app).get("/api/auth/me").set(auth("ownerA"));
-    expect(me.body.data.user.isPlatformAdmin).toBe(true);
-    expect((await request(app).post("/api/platform/users/1/platform-admin").set(asSuper()).send({ value: false })).status).toBe(200);
+    expect(me.body.data.user.isPlatformAdmin).toBe(false);
     expect((await request(app).get("/api/platform/users").set(auth("ownerA"))).status).toBe(403);
   });
 
@@ -136,7 +134,7 @@ suite("Administración de la plataforma (integración)", () => {
     expect(owner.memberships[0]).toMatchObject({ clientName: "La Esperanza SRL", role: "OWNER", farmId: null });
     const a = await request(app).get("/api/platform/audit").set(asSuper());
     const actions = a.body.data.map((x) => x.action);
-    for (const act of ["ORGANIZACION_CREADA", "ORGANIZACION_SUSPENDIDA", "ORGANIZACION_REACTIVADA", "USUARIO_DESACTIVADO", "SUPERADMIN_OTORGADO", "ENLACE_GENERADO"]) {
+    for (const act of ["ORGANIZACION_CREADA", "ORGANIZACION_SUSPENDIDA", "ORGANIZACION_REACTIVADA", "USUARIO_DESACTIVADO", "ENLACE_GENERADO"]) {
       expect(actions).toContain(act);
     }
     expect(a.body.data.find((x) => x.action === "ORGANIZACION_SUSPENDIDA")).toMatchObject({ adminName: "Super Admin", targetName: "Cliente B", details: { reason: "Falta de pago" } });

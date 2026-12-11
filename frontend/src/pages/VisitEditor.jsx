@@ -334,6 +334,11 @@ export default function VisitEditor() {
             </select>
           </div>
         </div>
+        {!readOnly && (
+          <p className="field-hint" style={{ marginTop: "0.5rem" }}>
+            Completá solo lo que relevaste en esta visita: ningún dato de las secciones es obligatorio y las filas que queden vacías no se guardan.
+          </p>
+        )}
       </div>
 
       {SECTIONS.map((section) => (
@@ -436,7 +441,7 @@ export default function VisitEditor() {
                   const r = await applyVisitStock(id);
                   setMessage(
                     `Conteo aplicado: ${r.applied} recuento(s)` +
-                      (r.skippedWithoutGroup ? `; ${r.skippedWithoutGroup} fila(s) sin lote no se aplicaron.` : "."),
+                      (r.skippedWithoutGroup ? `; ${r.skippedWithoutGroup} fila(s) incompletas (sin lote, categoría o cabezas) no se aplicaron.` : "."),
                   );
                   await loadVisit();
                 })

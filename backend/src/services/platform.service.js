@@ -1,6 +1,7 @@
 /**
  * Administración de la plataforma (super admin): organizaciones, usuarios y
  * su registro de auditoría. Solo la usan cuentas con users.is_platform_admin.
+ * Ese permiso se da únicamente desde la consola (npm run platform:admin).
  *
  * Los equipos de cada organización se siguen administrando desde /api/team:
  * el super admin tiene acceso de propietario a todas, sin figurar en ellas.
@@ -287,24 +288,6 @@ export async function setUserActive(userId, active, admin, { force = false } = {
       [active ? 1 : 0, userId],
     );
     await audit(conn, admin.id, active ? "USUARIO_ACTIVADO" : "USUARIO_DESACTIVADO", "USUARIO", userId, { email: u.email });
-  });
-}
-
-/** Da o quita el permiso de administrador de la plataforma. Siempre queda al menos uno. */
-export async function setPlatformAdmin(userId, value, admin) {
-  return withTx(async (conn) => {
-    const u = await lockUser(conn, userId);
-    if (Boolean(u.is_platform_admin) === value) throw fail(value ? "Ya es administrador de la plataforma" : "No es administrador de la plataforma");
-    if (value && !u.is_active) throw fail("La cuenta está desactivada: activala primero");
-    if (!value) {
-      const [[r]] = await conn.query(
-        "SELECT COUNT(*) AS n FROM users WHERE is_platform_admin = 1 AND is_active = 1 AND id <> ? FOR UPDATE",
-        [userId],
-      );
-      if (r.n === 0) throw fail("Es el único administrador de la plataforma: nombrá a otro antes de quitarle el permiso");
-    }
-    await conn.query("UPDATE users SET is_platform_admin = ? WHERE id = ?", [value ? 1 : 0, userId]);
-    await audit(conn, admin.id, value ? "SUPERADMIN_OTORGADO" : "SUPERADMIN_QUITADO", "USUARIO", userId, { email: u.email });
   });
 }
 

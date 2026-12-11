@@ -294,12 +294,12 @@ y el corral no tiene pasto.
 
 ## Administración de la plataforma (Fase 9)
 
-- **Super admin**: una cuenta con `users.is_platform_admin = 1`. Se marca desde la consola (`npm run platform:admin -- --email …`) o desde la pantalla **Plataforma** por otro super admin. Siempre queda al menos uno activo.
+- **Super admin**: una cuenta con `users.is_platform_admin = 1`. Se marca solo desde la consola (`npm run platform:admin -- --email …`); desde la app no se puede dar ese permiso.
 - **Acceso**: al cargar la sesión, el super admin recibe acceso de propietario a todas las organizaciones (incluidas las suspendidas). Ese acceso no es una membresía guardada: no figura en el equipo de ninguna organización ni cuenta como su propietario.
 - **Plataforma** (`/api/platform`, solo super admin):
   - resumen: organizaciones, establecimientos, usuarios activos y sin activar;
   - organizaciones: alta con su propietario y su primer establecimiento en una sola transacción, edición, suspensión con motivo y reactivación;
-  - usuarios de todas las organizaciones: activar y desactivar la cuenta, enlace de contraseña, dar o quitar el permiso de super admin;
+  - usuarios de todas las organizaciones: activar y desactivar la cuenta y generar un enlace de contraseña;
   - registro de cambios (`platform_audit`): quién hizo qué, sobre quién y cuándo.
 - **Organización suspendida** (`clients.is_active = 0`): sus membresías no cuentan, así que sus usuarios no ven sus campos y el login responde «organización suspendida». Los datos no se tocan.
 - **Cuenta desactivada**: no entra y sus sesiones abiertas se cortan. Si es la única propietaria de una organización activa, se pide confirmación.

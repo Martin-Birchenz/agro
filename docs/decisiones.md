@@ -109,7 +109,9 @@
 | 58 | El super admin es un permiso de la cuenta, no un rol dentro de una organización | Gestiona la plataforma entera sin aparecer en el equipo de ningún cliente ni contar como su propietario | — |
 | 59 | El super admin ve y modifica los datos de todas las organizaciones | Soporte: poder ver lo mismo que el cliente para ayudarlo o corregir una carga | Modo solo lectura para soporte |
 | 60 | Suspender una organización corta el acceso sin borrar datos | Falta de pago o baja: se reactiva y todo sigue como estaba | Borrado definitivo con exportación previa |
-| 61 | Toda acción del super admin queda en `platform_audit` | Trazabilidad: quién dio permisos, suspendió o generó enlaces | — |
+| 61 | Toda acción del super admin queda en `platform_audit` | Trazabilidad: quién suspendió, desactivó o generó enlaces | — |
+| 62 | El permiso de super admin se da solo desde la consola (`npm run platform:admin`) | Hay un único dueño de la plataforma: desde la app no se puede nombrar a otro por error | Gestión desde la app si se suma un equipo de soporte |
+| 63 | En las recorridas ningún dato de las secciones es obligatorio; las filas vacías no se guardan | Cada visita releva cosas distintas. Solo la fecha es obligatoria. El conteo se aplica como recuento solo en las filas con lote, categoría y cabezas | — |
 
 ## Pendientes conocidos
 
