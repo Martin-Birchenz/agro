@@ -79,13 +79,13 @@ export const RESERVE_UNITS = { ROLLO: "unidades", SILO: "tn", GRANO: "tn", FARDO
  */
 export const SECTION_FIELDS = {
   STOCK: [
-    { key: "categoryId", label: "Categoría", type: "select", source: "categories", required: true },
+    { key: "categoryId", label: "Categoría", type: "select", source: "categories" },
     { key: "groupId", label: "Lote", type: "select", source: "groups", placeholder: "Sin lote" },
-    { key: "quantity", label: "Cabezas", type: "number", required: true, step: 1 },
+    { key: "quantity", label: "Cabezas", type: "number", step: 1 },
     { key: "notes", label: "Observaciones", type: "text" },
   ],
   PASTOREO: [
-    { key: "kind", label: "Recurso", type: "select", source: "kind", required: true },
+    { key: "kind", label: "Recurso", type: "select", source: "kind" },
     { key: "paddockId", label: "Potrero", type: "select", source: "paddocks", placeholder: "Otro sector" },
     { key: "label", label: "Sector / detalle", type: "text" },
     { key: "surfaceHa", label: "Superficie (ha)", type: "number", step: 0.1 },
@@ -93,29 +93,29 @@ export const SECTION_FIELDS = {
     { key: "notes", label: "Observaciones", type: "text" },
   ],
   FEEDLOT: [
-    { key: "label", label: "Corral", type: "text", required: true },
+    { key: "label", label: "Corral", type: "text" },
     { key: "categoryId", label: "Categoría", type: "select", source: "categories", placeholder: "Mezcla" },
-    { key: "quantity", label: "Cabezas", type: "number", required: true, step: 1 },
+    { key: "quantity", label: "Cabezas", type: "number", step: 1 },
     { key: "notes", label: "Observaciones", type: "text" },
   ],
   RESERVAS: [
-    { key: "kind", label: "Tipo", type: "select", source: "kind", required: true },
+    { key: "kind", label: "Tipo", type: "select", source: "kind" },
     { key: "label", label: "Detalle", type: "text", placeholder: "Ej.: rollos de alfalfa" },
-    { key: "quantity", label: "Cantidad", type: "number", required: true, step: 0.01 },
-    { key: "unit", label: "Unidad", type: "text", required: true },
+    { key: "quantity", label: "Cantidad", type: "number", step: 0.01 },
+    { key: "unit", label: "Unidad", type: "text" },
     { key: "notes", label: "Observaciones", type: "text" },
   ],
   TRABAJO_GANADERO: [
-    { key: "kind", label: "Trabajo", type: "select", source: "kind", required: true },
-    { key: "label", label: "Detalle", type: "text", required: true, placeholder: "Ej.: aftosa, ivermectina" },
+    { key: "kind", label: "Trabajo", type: "select", source: "kind" },
+    { key: "label", label: "Detalle", type: "text", placeholder: "Ej.: aftosa, ivermectina" },
     { key: "groupId", label: "Lote", type: "select", source: "groups", placeholder: "Todos" },
     { key: "categoryId", label: "Categoría", type: "select", source: "categories", placeholder: "Todas" },
     { key: "plannedDate", label: "Fecha prevista", type: "date" },
     { key: "notes", label: "Observaciones", type: "text" },
   ],
   TRABAJO_AGRICOLA: [
-    { key: "kind", label: "Labor", type: "select", source: "kind", required: true },
-    { key: "label", label: "Cultivo / variedad", type: "text", required: true, placeholder: "Ej.: sorgo granífero" },
+    { key: "kind", label: "Labor", type: "select", source: "kind" },
+    { key: "label", label: "Cultivo / variedad", type: "text", placeholder: "Ej.: sorgo granífero" },
     { key: "plotId", label: "Lote agrícola", type: "select", source: "plots", placeholder: "—" },
     { key: "paddockId", label: "Potrero", type: "select", source: "paddocks", placeholder: "—" },
     { key: "surfaceHa", label: "Superficie (ha)", type: "number", step: 0.1 },
@@ -123,16 +123,16 @@ export const SECTION_FIELDS = {
     { key: "notes", label: "Observaciones", type: "text" },
   ],
   VENTAS: [
-    { key: "categoryId", label: "Categoría", type: "select", source: "categories", required: true },
-    { key: "quantity", label: "Cabezas", type: "number", required: true, step: 1 },
-    { key: "kind", label: "Período", type: "select", source: "kind", required: true },
+    { key: "categoryId", label: "Categoría", type: "select", source: "categories" },
+    { key: "quantity", label: "Cabezas", type: "number", step: 1 },
+    { key: "kind", label: "Período", type: "select", source: "kind" },
     { key: "label", label: "Detalle del período", type: "text", placeholder: "Ej.: 1er trimestre 2027" },
     { key: "plannedDate", label: "Fecha estimada", type: "date" },
     { key: "notes", label: "Observaciones", type: "text" },
   ],
   NOVEDADES: [
-    { key: "kind", label: "Área", type: "select", source: "kind", required: true },
-    { key: "notes", label: "Detalle", type: "textarea", required: true },
+    { key: "kind", label: "Área", type: "select", source: "kind" },
+    { key: "notes", label: "Detalle", type: "textarea" },
   ],
 };
 

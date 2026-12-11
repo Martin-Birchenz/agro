@@ -11,7 +11,6 @@ import {
   Plus,
   Search,
   ShieldCheck,
-  ShieldOff,
   UserCheck,
   Users,
   UserX,
@@ -25,7 +24,6 @@ import {
   setOrganizationStatus,
   listPlatformUsers,
   setUserStatus,
-  setPlatformAdmin,
   issueUserLink,
   listAudit,
 } from "../services/platform.service";
@@ -456,28 +454,7 @@ function PlatformUsers({ users, meId, act, onLink }) {
                               <KeyRound size={13} /> Enlace
                             </button>
                           )}
-                          {u.isActive && !u.isPlatformAdmin && (
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              onClick={() =>
-                                window.confirm(`¿Hacer a ${u.fullName} administrador de la plataforma? Va a ver y poder modificar todas las organizaciones.`) &&
-                                act(() => setPlatformAdmin(u.id, true), `${u.fullName} ahora es administrador de la plataforma.`)
-                              }
-                            >
-                              <ShieldCheck size={13} /> Hacer admin
-                            </button>
-                          )}
-                          {u.isPlatformAdmin && (
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              onClick={() => window.confirm(`¿Quitarle a ${u.fullName} el permiso de administrador de la plataforma?`) && act(() => setPlatformAdmin(u.id, false), `${u.fullName} ya no es administrador de la plataforma.`)}
-                            >
-                              <ShieldOff size={13} /> Quitar admin
-                            </button>
-                          )}
-                          {u.isActive ? (
+                          {u.isPlatformAdmin ? null : u.isActive ? (
                             <button type="button" className="btn btn-danger btn-sm" onClick={() => deactivate(u)}>
                               <UserX size={13} /> Desactivar
                             </button>

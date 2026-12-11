@@ -48,7 +48,6 @@ const statusSchema = z.discriminatedUnion("active", [
   z.object({ active: z.literal(false), reason: z.string().trim().min(3, "Indicá el motivo").max(255) }),
 ]);
 const userStatusSchema = z.object({ active: z.boolean(), force: z.boolean().optional() });
-const adminFlagSchema = z.object({ value: z.boolean() });
 
 const handle = (fn) => async (req, res, next) => {
   try {
@@ -89,12 +88,6 @@ router.post("/users/:id/status", handle(async (req, res) => {
   const data = userStatusSchema.parse(req.body);
   await platform.setUserActive(id(req), data.active, req.user, { force: data.force });
   sendSuccess(res, { id: id(req), active: data.active }, data.active ? "Cuenta activada" : "Cuenta desactivada");
-}));
-
-router.post("/users/:id/platform-admin", handle(async (req, res) => {
-  const { value } = adminFlagSchema.parse(req.body);
-  await platform.setPlatformAdmin(id(req), value, req.user);
-  sendSuccess(res, { id: id(req), value }, value ? "Ahora es administrador de la plataforma" : "Ya no es administrador de la plataforma");
 }));
 
 router.post("/users/:id/reset-link", handle(async (req, res) => {

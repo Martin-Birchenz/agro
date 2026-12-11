@@ -17,75 +17,84 @@ export const VISIT_OPTIONS = {
 };
 
 const base = { id: optId, notes: text(1000).nullish() };
+// Todo es opcional: en cada recorrida se completa solo lo que se relevó
+const optText = (max) => text(max).nullish().transform((v) => (v ? v : null));
+const optKind = (options) => z.enum(options).nullish().or(z.literal("").transform(() => null));
+const optNum = (schema) => z.preprocess((v) => (v === "" ? null : v), schema.nullish());
+const heads = z.coerce.number().int("Las cabezas deben ser un número entero").min(0).max(1000000);
 
-/** Cada sección define qué columnas usa y cuáles son obligatorias. */
+/** Cada sección define qué columnas usa. Ninguna es obligatoria. */
 const itemSchema = z.discriminatedUnion("section", [
   z.object({
     ...base,
     section: z.literal("STOCK"),
-    categoryId: id,
+    categoryId: optId,
     groupId: optId,
-    quantity: z.coerce.number().int("Las cabezas deben ser un número entero").min(0).max(1000000),
+    quantity: optNum(heads),
   }),
   z.object({
     ...base,
     section: z.literal("PASTOREO"),
-    kind: z.enum(VISIT_OPTIONS.PASTOREO),
+    kind: optKind(VISIT_OPTIONS.PASTOREO),
     paddockId: optId,
-    label: text(150).nullish(),
-    surfaceHa: qty.nullish(),
-    quantity: qty.nullish(),
+    label: optText(150),
+    surfaceHa: optNum(qty),
+    quantity: optNum(qty),
   }),
   z.object({
     ...base,
     section: z.literal("FEEDLOT"),
-    label: text(150).min(1, "Indicá el corral"),
+    label: optText(150),
     categoryId: optId,
-    quantity: z.coerce.number().int().min(0).max(1000000),
+    quantity: optNum(heads),
   }),
   z.object({
     ...base,
     section: z.literal("RESERVAS"),
-    kind: z.enum(VISIT_OPTIONS.RESERVAS),
-    label: text(150).nullish(),
-    quantity: qty,
-    unit: text(20).min(1, "Indicá la unidad"),
+    kind: optKind(VISIT_OPTIONS.RESERVAS),
+    label: optText(150),
+    quantity: optNum(qty),
+    unit: optText(20),
   }),
   z.object({
     ...base,
     section: z.literal("TRABAJO_GANADERO"),
-    kind: z.enum(VISIT_OPTIONS.TRABAJO_GANADERO),
-    label: text(150).min(1, "Indicá el trabajo (p. ej. vacuna aftosa)"),
+    kind: optKind(VISIT_OPTIONS.TRABAJO_GANADERO),
+    label: optText(150),
     groupId: optId,
     categoryId: optId,
-    plannedDate: date.nullish(),
+    plannedDate: date.nullish().or(z.literal("").transform(() => null)),
   }),
   z.object({
     ...base,
     section: z.literal("TRABAJO_AGRICOLA"),
-    kind: z.enum(VISIT_OPTIONS.TRABAJO_AGRICOLA),
-    label: text(150).min(1, "Indicá el cultivo o la variedad"),
+    kind: optKind(VISIT_OPTIONS.TRABAJO_AGRICOLA),
+    label: optText(150),
     plotId: optId,
     paddockId: optId,
-    surfaceHa: qty.nullish(),
-    plannedDate: date.nullish(),
+    surfaceHa: optNum(qty),
+    plannedDate: date.nullish().or(z.literal("").transform(() => null)),
   }),
   z.object({
     ...base,
     section: z.literal("VENTAS"),
-    categoryId: id,
-    quantity: z.coerce.number().int().min(1).max(1000000),
-    kind: z.enum(VISIT_OPTIONS.VENTAS),
-    label: text(150).nullish(),
-    plannedDate: date.nullish(),
+    categoryId: optId,
+    quantity: optNum(heads),
+    kind: optKind(VISIT_OPTIONS.VENTAS),
+    label: optText(150),
+    plannedDate: date.nullish().or(z.literal("").transform(() => null)),
   }),
   z.object({
     ...base,
     section: z.literal("NOVEDADES"),
-    kind: z.enum(VISIT_OPTIONS.NOVEDADES),
-    notes: text(1000).min(3, "Describí la novedad"),
+    kind: optKind(VISIT_OPTIONS.NOVEDADES),
   }),
 ]);
+
+const CONTENT_KEYS = ["kind", "categoryId", "groupId", "paddockId", "plotId", "label", "quantity", "unit", "surfaceHa", "plannedDate", "notes"];
+/** Una fila sin ningún dato no se guarda (por ejemplo, una agregada y dejada en blanco). */
+export const hasContent = (item) =>
+  CONTENT_KEYS.some((k) => item[k] !== null && item[k] !== undefined && String(item[k]).trim() !== "");
 
 export const visitSchema = z.object({
   farmId: id,
@@ -96,7 +105,7 @@ export const visitSchema = z.object({
   visitorName: text(120).nullish(),
   status: z.enum(["BORRADOR", "FINALIZADA"]).default("BORRADOR"),
   generalNotes: text(10000).nullish(),
-  items: z.array(itemSchema).max(500).default([]),
+  items: z.array(itemSchema).max(500).default([]).transform((items) => items.filter(hasContent)),
 });
 
 export const listVisitsSchema = z.object({

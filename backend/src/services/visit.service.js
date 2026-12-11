@@ -204,9 +204,10 @@ export async function applyStockAsRecount(visitId, userId) {
       "SELECT id, group_id, category_id, quantity FROM visit_items WHERE visit_id = ? AND section = 'STOCK'",
       [visitId],
     );
-    const withGroup = rows.filter((r) => r.group_id);
+    // Solo se aplican las filas completas: lote, categoría y cabezas
+    const withGroup = rows.filter((r) => r.group_id && r.category_id && r.quantity !== null);
     if (withGroup.length === 0) {
-      throw fail("No hay filas de stock con lote asignado: indicá el lote de cada categoría para aplicarlas");
+      throw fail("No hay filas de stock completas: indicá lote, categoría y cabezas para aplicarlas como recuento");
     }
 
     // Una misma combinación lote/categoría repetida se suma
@@ -245,6 +246,12 @@ export async function applyStockAsRecount(visitId, userId) {
 const GANADERO_TYPE = { VACUNACION: "SANIDAD", DESPARASITACION: "SANIDAD", TRATAMIENTO: "SANIDAD" };
 const AGRICOLA_TYPE = { SIEMBRA: "SIEMBRA" };
 
+const taskTitle = (item) => {
+  const kindLabel = item.kind ? (KIND_LABELS[item.kind] ?? item.kind) : null;
+  if (kindLabel && item.label) return `${kindLabel}: ${item.label}`;
+  return kindLabel ?? item.label ?? (item.section === "TRABAJO_GANADERO" ? "Trabajo ganadero" : "Trabajo agrícola");
+};
+
 /** Crea una tarea por cada próximo trabajo que todavía no tenga una. Idempotente. */
 export async function generateTasksFromVisit(visitId, userId) {
   return withTransaction(async (conn) => {
@@ -270,7 +277,7 @@ export async function generateTasksFromVisit(visitId, userId) {
          VALUES (?, ?, ?, ?, 'MEDIA', ?, ?, ?, ?, ?, ?)`,
         [
           visit.farm_id,
-          `${KIND_LABELS[item.kind] ?? item.kind}: ${item.label}`.slice(0, 150),
+          taskTitle(item).slice(0, 150),
           item.notes,
           taskType,
           item.planned_date,

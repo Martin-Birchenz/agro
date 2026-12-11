@@ -67,17 +67,47 @@ suite("Recorridas y tareas (integración)", () => {
   });
 
   it("valida cada sección y las referencias al establecimiento", async () => {
-    const missing = await request(app)
+    const invalid = await request(app)
       .post("/api/visits")
       .set(auth("ownerA"))
-      .send(visitBody({ items: [{ section: "STOCK", quantity: 10 }] }));
-    expect(missing.status).toBe(400);
+      .send(visitBody({ items: [{ section: "STOCK", quantity: -3 }] }));
+    expect(invalid.status).toBe(400);
 
     const foreign = await request(app)
       .post("/api/visits")
       .set(auth("ownerA"))
       .send(visitBody({ items: [{ section: "PASTOREO", kind: "AVENA", paddockId: 3 }] }));
     expect(foreign.status).toBe(422);
+  });
+
+  it("acepta filas incompletas y descarta las vacías", async () => {
+    const r = await request(app)
+      .post("/api/visits")
+      .set(auth("ownerA"))
+      .send(
+        visitBody({
+          items: [
+            { section: "STOCK", quantity: 12 },
+            { section: "NOVEDADES", kind: "AGUADAS" },
+            { section: "TRABAJO_GANADERO", label: "aftosa" },
+            { section: "TRABAJO_AGRICOLA" },
+            { section: "RESERVAS", kind: "", label: "", quantity: "", unit: "" },
+            { section: "VENTAS", notes: "Vender la cola de invernada" },
+          ],
+        }),
+      );
+    expect(r.status).toBe(201);
+    const v = await request(app).get(`/api/visits/${r.body.data.id}`).set(auth("ownerA"));
+    expect(v.body.data.items.map((i) => i.section)).toEqual(["STOCK", "NOVEDADES", "TRABAJO_GANADERO", "VENTAS"]);
+    // El conteo sin lote ni categoría no se puede aplicar como recuento
+    const apply = await request(app).post(`/api/visits/${r.body.data.id}/apply-stock`).set(auth("ownerA"));
+    expect(apply.status).toBe(422);
+    const tasks = await request(app).post(`/api/visits/${r.body.data.id}/generate-tasks`).set(auth("ownerA"));
+    expect(tasks.body.data.created).toBe(1);
+    const list = await request(app).get(`/api/tasks?farmId=1&visitId=${r.body.data.id}`).set(auth("ownerA"));
+    expect(list.body.data[0].title).toBe("aftosa");
+    const pdf = await request(app).get(`/api/visits/${r.body.data.id}/pdf`).set(auth("ownerA"));
+    expect(pdf.status).toBe(200);
   });
 
   it("edita conservando las filas existentes y borra las quitadas", async () => {
@@ -197,6 +227,6 @@ suite("Recorridas y tareas (integración)", () => {
 
   it("lista el historial de recorridas con su resumen", async () => {
     const res = await request(app).get("/api/visits?farmId=1").set(auth("ownerA"));
-    expect(res.body.data[0]).toMatchObject({ id: visitId, stock_heads: 86, novedades: 1, trabajos: 2, tareas_abiertas: 2 });
+    expect(res.body.data.find((v) => v.id === visitId)).toMatchObject({ id: visitId, stock_heads: 86, novedades: 1, trabajos: 2, tareas_abiertas: 2 });
   });
 });
