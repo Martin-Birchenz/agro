@@ -17,6 +17,7 @@ import {
   ListChecks,
   Users,
   ShieldCheck,
+  Wallet,
 } from "lucide-react";
 import BrandLogo from "../BrandLogo";
 import { useAuth } from "../../context/AuthContext";
@@ -180,6 +181,10 @@ export default function Sidebar({ open = false, onNavigate }) {
                 gap: "0.25rem",
               }}
             >
+              <NavLink to="/finanzas" style={linkStyle}>
+                <Wallet size={17} />
+                <span>Finanzas</span>
+              </NavLink>
               <NavLink to="/stock" style={linkStyle}>
                 <Package size={17} />
                 <span>Galpón e Insumos</span>
@@ -187,7 +192,7 @@ export default function Sidebar({ open = false, onNavigate }) {
               {manageableClients.length > 0 && (
                 <NavLink to="/equipo" style={linkStyle}>
                   <ShieldCheck size={17} />
-                  <span>Equipo y permisos</span>
+                  <span>Equipo y campos</span>
                 </NavLink>
               )}
             </div>

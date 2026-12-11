@@ -1244,3 +1244,37 @@ textarea:focus {
   padding: 0.3rem 0.45rem;
   font-size: 0.85rem;
 }
+
+/* ---------- Finanzas (Fase 8) ---------- */
+.rate-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-card);
+  font-size: 0.85rem;
+}
+.result-table {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.result-table td {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: top;
+}
+.result-table td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.result-table .result-total td {
+  border-bottom: none;
+  border-top: 2px solid var(--text-main);
+  font-weight: 700;
+  font-size: 1rem;
+}
