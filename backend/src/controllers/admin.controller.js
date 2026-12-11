@@ -1,5 +1,6 @@
 import {
   createFarmSchema,
+  updateFarmSchema,
   createStockItemSchema,
   adjustStockSchema,
 } from "../schemas/admin.schema.js";
@@ -10,7 +11,7 @@ import {
   listAccessibleFarms,
   roleForClient,
 } from "../services/access.service.js";
-import { READ, WRITE } from "../config/auth.js";
+import { READ, WRITE, ADMIN } from "../config/auth.js";
 import { DomainError } from "../middlewares/error.middleware.js";
 import { sendSuccess } from "../middlewares/response.middleware.js";
 
@@ -94,6 +95,17 @@ export const listStockMovements = async (req, res, next) => {
     await assertEntityAccess(req, "stockItem", stockItemId, READ);
     const rows = await adminService.getStockMovements(stockItemId);
     return sendSuccess(res, rows, "Movimientos de stock obtenidos");
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const editFarm = async (req, res, next) => {
+  try {
+    const data = updateFarmSchema.parse(req.body);
+    const { farmId } = await assertFarmAccess(req, req.params.farmId, ADMIN);
+    await adminService.updateFarm(farmId, data);
+    return sendSuccess(res, { id: farmId, ...data }, "Establecimiento actualizado");
   } catch (error) {
     next(error);
   }

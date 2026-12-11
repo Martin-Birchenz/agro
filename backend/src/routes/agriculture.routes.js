@@ -21,4 +21,12 @@ router.get("/farms/:farmId/gross-margin", (req, res, next) =>
   agricultureController.getGrossMargins(req, res, next),
 );
 
+router.get("/campaigns/:id", agricultureController.getCampaign);
+router.patch("/campaigns/:id", agricultureController.updateCampaign);
+router.post("/campaigns/:id/harvests", agricultureController.registerHarvest);
+router.post("/harvests/:id/void", agricultureController.voidHarvest);
+router.post("/labors/:id/void", agricultureController.voidLabor);
+router.get("/farms/:farmId/crop-prices", agricultureController.getCropPrices);
+router.put("/crop-prices", agricultureController.saveCropPrices);
+
 export default router;

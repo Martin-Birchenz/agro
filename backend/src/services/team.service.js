@@ -23,7 +23,7 @@ export function assertClientAdmin(req, clientId) {
 
 export async function listTeam(clientId) {
   const [[client]] = await pool.query("SELECT id, business_name FROM clients WHERE id = ?", [clientId]);
-  const [farms] = await pool.query("SELECT id, name FROM farms WHERE client_id = ? ORDER BY name", [clientId]);
+  const [farms] = await pool.query("SELECT id, name, location, total_surface_ha FROM farms WHERE client_id = ? ORDER BY name", [clientId]);
   const [rows] = await pool.query(
     `SELECT u.id AS user_id, u.email, u.full_name, u.is_active, u.last_login_at, u.must_change_password,
             m.id AS membership_id, m.farm_id, f.name AS farm_name, m.role, m.created_at

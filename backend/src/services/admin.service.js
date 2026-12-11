@@ -2,6 +2,18 @@ import pool from "../config/db.js";
 import { DomainError } from "../middlewares/error.middleware.js";
 
 // --- ESTABLECIMIENTOS (FARMS) ---
+export const updateFarm = async (farmId, data) => {
+  const map = { name: "name", location: "location", totalSurfaceHa: "total_surface_ha" };
+  const sets = [];
+  const params = [];
+  for (const [k, col] of Object.entries(map)) {
+    if (data[k] === undefined) continue;
+    sets.push(`${col} = ?`);
+    params.push(data[k]);
+  }
+  if (sets.length) await pool.query(`UPDATE farms SET ${sets.join(", ")} WHERE id = ?`, [...params, farmId]);
+};
+
 export const createFarm = async (data) => {
   const [result] = await pool.query(
     "INSERT INTO farms (client_id, name, location, total_surface_ha) VALUES (?, ?, ?, ?)",
@@ -65,7 +77,17 @@ export const createStockItem = async (data, userId = null) => {
  */
 export const applyStockMovement = async (
   connection,
-  { stockItemId, delta, movementType, reason = null, laborId = null, feedLoadId = null, userId = null },
+  {
+    stockItemId,
+    delta,
+    movementType,
+    reason = null,
+    laborId = null,
+    feedLoadId = null,
+    transactionId = null,
+    harvestId = null,
+    userId = null,
+  },
 ) => {
   const [items] = await connection.query(
     "SELECT current_quantity, name, unit_of_measure FROM stock_items WHERE id = ? FOR UPDATE",
@@ -89,9 +111,10 @@ export const applyStockMovement = async (
     stockItemId,
   ]);
   await connection.query(
-    `INSERT INTO stock_movements (stock_item_id, movement_type, quantity_delta, quantity_after, reason, labor_id, feed_load_id, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [stockItemId, movementType, delta, newQuantity, reason, laborId, feedLoadId, userId],
+    `INSERT INTO stock_movements
+       (stock_item_id, movement_type, quantity_delta, quantity_after, reason, labor_id, feed_load_id, transaction_id, harvest_id, created_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [stockItemId, movementType, delta, newQuantity, reason, laborId, feedLoadId, transactionId, harvestId, userId],
   );
 
   return { previousQuantity: Number(item.current_quantity), newQuantity };
@@ -125,7 +148,7 @@ export const adjustStockQuantity = async (
 export const getStockMovements = async (stockItemId, limit = 100) => {
   const [rows] = await pool.query(
     `SELECT m.id, m.movement_type, m.quantity_delta, m.quantity_after, m.reason,
-            m.labor_id, m.created_at, u.full_name AS created_by_name
+            m.labor_id, m.feed_load_id, m.transaction_id, m.harvest_id, m.created_at, u.full_name AS created_by_name
      FROM stock_movements m
      LEFT JOIN users u ON u.id = m.created_by
      WHERE m.stock_item_id = ?
