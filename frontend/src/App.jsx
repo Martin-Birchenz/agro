@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import ServerWakeBanner from "./components/ServerWakeBanner";
 import { AuthProvider } from "./context/AuthContext";
 import { FarmProvider } from "./context/FarmContext";
 import RequireAuth from "./components/auth/RequireAuth";
@@ -38,6 +39,7 @@ export default function App() {
   return (
     <AuthProvider>
       <FarmProvider>
+        <ServerWakeBanner />
         <BrowserRouter>
           <Routes>
             {/* Públicas */}

@@ -53,18 +53,46 @@ export const clearApiCache = () => {
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json" },
-  timeout: 15000,
+  // El servidor gratuito se duerme si nadie lo usa y tarda hasta un minuto en despertar
+  timeout: 70000,
 });
+
+/**
+ * Pedidos lentos: si alguno tarda más de 4 s se avisa (evento "agro:slow")
+ * para mostrar que el servidor se está despertando.
+ */
+let pending = 0;
+let slowTimer = null;
+const setSlow = (slow) => window.dispatchEvent(new CustomEvent("agro:slow", { detail: slow }));
+const trackStart = () => {
+  pending += 1;
+  if (!slowTimer) slowTimer = setTimeout(() => setSlow(true), 4000);
+};
+const trackEnd = () => {
+  pending = Math.max(0, pending - 1);
+  if (pending === 0) {
+    clearTimeout(slowTimer);
+    slowTimer = null;
+    setSlow(false);
+  }
+};
+
+/** Despierta al servidor sin esperar la respuesta (p. ej. al abrir el login). */
+export const wakeServer = () => {
+  fetch(`${API_BASE_URL}/health`).catch(() => {});
+};
 
 api.interceptors.request.use((config) => {
   const token = tokenStorage.get();
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  trackStart();
   return config;
 });
 
 // Desempaqueta { success, data, message } y normaliza los errores
 api.interceptors.response.use(
   (response) => {
+    trackEnd();
     if (response.config.responseType === "blob") return response;
     const data = response.data?.data ?? response.data;
     if (isCacheable(response.config)) {
@@ -77,6 +105,7 @@ api.interceptors.response.use(
     return data;
   },
   (error) => {
+    trackEnd();
     // Sin señal: devolver la última copia guardada, si hay
     if (!error.response && isCacheable(error.config)) {
       try {
@@ -92,8 +121,13 @@ api.interceptors.response.use(
       ? body.errors.map((e) => e.message).join(" · ")
       : null;
 
+    const timedOut = error.code === "ECONNABORTED" && !error.response;
     const wrapped = new Error(
-      fieldErrors || body?.message || error.message || "Error al conectar con la API central",
+      fieldErrors ||
+        body?.message ||
+        (timedOut ? "El servidor no respondió a tiempo. Probá de nuevo en unos segundos." : null) ||
+        error.message ||
+        "Error al conectar con la API central",
     );
     wrapped.status = status;
     wrapped.code = body?.code;

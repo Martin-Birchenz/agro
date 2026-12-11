@@ -1365,3 +1365,33 @@ textarea:focus {
 td .badge {
   white-space: nowrap;
 }
+
+/* Aviso de servidor despertando */
+.server-wake {
+  position: fixed;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.55rem 0.9rem;
+  border-radius: 8px;
+  background: var(--forest-900, #1c2a22);
+  color: #fff;
+  font-size: 0.85rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.spin {
+  animation: agro-spin 1s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes agro-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

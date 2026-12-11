@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { wakeServer } from "../services/api";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { KeyRound } from "lucide-react";
 import BrandLogo from "../components/BrandLogo";
@@ -9,6 +10,9 @@ import { inspectResetToken, resetPassword } from "../services/auth.service";
 import { useAuth } from "../context/AuthContext";
 
 export default function ResetPassword() {
+  useEffect(() => {
+    wakeServer();
+  }, []);
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
   const navigate = useNavigate();
